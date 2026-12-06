@@ -43,6 +43,7 @@ That's a whole program: a cube that spins until you press Esc. When your game is
 | File | What it is |
 | --- | --- |
 | [**moonBASIC-2.0.0-windows-amd64.zip**](https://github.com/CharmingBlaze/moonbasic/releases/latest/download/moonBASIC-2.0.0-windows-amd64.zip) | **The SDK.** The IDE, compiler, manual, 120+ examples, and two complete games with source. |
+| [moonBASIC-2.0.0-ide-windows-amd64.zip](https://github.com/CharmingBlaze/moonbasic/releases/latest/download/moonBASIC-2.0.0-ide-windows-amd64.zip) | **IDE only.** The editor with the compiler it runs, without the manual, examples and games. |
 | [moonBASIC-2.0.0-compiler-windows-amd64.zip](https://github.com/CharmingBlaze/moonbasic/releases/latest/download/moonBASIC-2.0.0-compiler-windows-amd64.zip) | **Compiler and player only.** `moon.exe` compiles and runs `.mb` programs from the command line and packages games; `moonsls.exe` is the language server for other editors. Already inside the SDK. |
 | [Greenwood-2.0.0-windows.zip](https://github.com/CharmingBlaze/moonbasic/releases/latest/download/Greenwood-2.0.0-windows.zip) | *Greenwood*, a hunting game on a generated forest island, built with moonBASIC. Unzip and play. |
 | [TheBlackVeil-2.0.0-windows.zip](https://github.com/CharmingBlaze/moonbasic/releases/latest/download/TheBlackVeil-2.0.0-windows.zip) | *The Black Veil*, built with moonBASIC. Unzip and play. |
@@ -100,10 +101,6 @@ The full list is in [docs/](docs/).
 ## Examples and games
 
 Every program in the SDK is also here to read: [examples/](examples/) has the single-idea demos, and [games/](games/) has the source of *Greenwood* (`games/hunter`) and *The Black Veil* (`games/black_veil`).
-
-## Older versions
-
-Releases up to v1.3.3 were an earlier moonBASIC engine. They stay on the [releases page](https://github.com/CharmingBlaze/moonbasic/releases), but their programs and docs don't match 2.0.
 
 ## License
 
