@@ -1,390 +1,406 @@
-# moonBASIC Language Reference
+# Language
 
-This document covers the core features of the moonBASIC language.
+moonBASIC here is this runtime's dialect. It keeps the everyday BASIC forms and this engine's commands (`Graphics3D`, `CreateCube`, `HostGame`). A walk through a whole program and the engine is [GUIDE.md](GUIDE.md). Raylib command names (`App.Open`, `Draw.Text`, `Render.*`, `Model.*`) are not registered.
 
-For **built-in APIs** (window, draw, time, files, …), how to structure a game loop, and platform notes, see the [Programming Guide](PROGRAMMING.md), [Command Index](COMMANDS.md), and the full registry [API_CONSISTENCY.md](API_CONSISTENCY.md).
+Names are case-insensitive. A newline or a colon starts the next statement. `End` stops the program.
 
----
+Type suffixes are optional. The forms are `Local` / `Global` / `Static`, `Type` records, `If` / `Select` / `For` / `While` / `Repeat` / `Do`, `Function` with `Return`, `As` signatures, `@Name` and anonymous functions, `Erase` / `Delete`, `For v = Each(Type)`, and coroutines.
 
-## Variables and Types
+Plain functions also answer under a topic name: `Math.Abs`, `Math.Lerp`, `String.Upper`, `List.Add`, `Map.Get`. `Input.KeyDown`, `Time.Delta`, `Entity.SetPos`, `File.Read`, `Json.Load`, `Sound.Play`, and `Net.Host` are the same commands as `KeyDown`, `DeltaTime`, `PositionEntity`, `ReadFile`, `JSONLoad`, `PlaySound`, and `HostGame`. A handle still uses `cube.SetPos(x, y, z)`.
 
-Variables are created when you first assign a value to them. Their type is determined implicitly by the value assigned.
+`$` `#` `%` on a name still mean the same variable, so older Blitz-style scripts keep running.
 
-| Type      | Example                  |
-|-----------|--------------------------|
-| String    | `name = "Player 1"`      |
-| Float     | `speed = 150.5`          |
-| Boolean   | `alive = TRUE`           |
-| Integer   | `score = 1000`           |
+## Comments
 
-The language is dynamically typed; a variable can hold any value (implicit `Any` type).
+`;` `'` and `//` run to the end of the line. `Rem` does the same, and stops at a colon, so `Rem note : Print 1` still prints. `/* ... */` is a block comment, including across lines. `a/*b*/c` is `a` then `c`, with no space required.
 
-**No `#` / `$` / `?` / `%` suffixes:** moonBASIC does not use Blitz-style suffix characters on identifiers (`name#`, `name$`, etc.). Use normal names and typing rules above; see [STYLE_GUIDE.md](../STYLE_GUIDE.md).
+`'''` at the start of a line is a doc comment. The lines immediately above a `Function` are stored on that function. A doc comment anywhere else is skipped.
 
-**Case insensitivity:** Keywords, variables, functions, and built-in command names are matched **without regard to letter case** — `score`, `Score`, and `SCORE` are the same identifier; `Window.Open` and `WINDOW.open` are the same call. Prefer a consistent style in new code; see [STYLE_GUIDE.md](../STYLE_GUIDE.md). Implementation detail only: the lexer records a normalized spelling for names; commands and symbols are matched against the manifest and VM using the usual **uppercase** dotted registry keys — you do not need to type those keys yourself in source.
+## Values
 
-### Scope
+- Numbers: `1`, `3.14`, hex `$FFECc8` (packed RGB integer)
+- Strings: `"hello"` (`""` inside a string is one quote)
+- Vec3: `[0, 2.2, -8]` — expands to `x, y, z` on Position / Scale / Rotate / wind
+- `Hex("FFECc8")` / `$FFECc8` unpack to `r, g, b` on Color commands
+- Color channels are **0–255**, or **0–1 if every channel is ≤ 1** (`Color(0.5, 0, 0)` is mid-red)
+- Suffixes `$` `#` `%` on names are the same variable (`yaw#` and `yaw`). `#` does not change the value. `%` truncates to an integer. `$` forces a string. Prefer plain names.
+- Undefined names are `0`
+- `0` and `""` are false; anything else is true
+- `True` / `Yes` are 1 (true). `False` / `No` / `Null` are 0 (false, empty)
+- `x = Null` stores 0. Compare with `If x = Null Then`. `If Not Null` is the same as `If Not 0` (true)
+- `Pi` is a builtin
 
-Variables are global by default. You can declare variables with local scope inside functions using the `LOCAL` keyword.
+## Operators
+
+`+ - * / ^ Mod`  
+`And Or Xor Not`  
+`= <> < > <= >=` (`=<` `=>` `><` also lex)
+
+`+` concatenates if either side is a string.
+
+## Math (degrees)
+
+Angles are **degrees** everywhere, including `Sin` / `Cos` / `Tan` / `ASin` / `ACos` / `ATan` / `ATan2`, `WrapAngle`, `AngleDelta`, `ApproachAngle`, `PointYaw` / `PointPitch`, and entity `DeltaYaw` / `DeltaPitch`. There is no radian mode.
+
+Each function returns one number (Blitz style). Use `NormX`/`NormY` or `RotatedX`/`RotatedY` instead of a vector type.
+
+Frame-rate independent move: `x = Approach(x, target, speed * Time.Delta())`.
+
+Full list: [COMMANDS.md](COMMANDS.md) (Math). Demo: `examples/math.mb`.
+
+## Statements
 
 ```basic
-FUNCTION MyFunc()
-    LOCAL message = "This is a local string"
-    PRINT message
-ENDFUNCTION
+x = 1 : y = 2
+If x > 0 Then Print "ok"
+If x > 0 Then
+    Print "block"
+ElseIf x = 0 Then
+    Print "zero"
+Else
+    Print "neg"
+EndIf
+
+While True
+    If Input.KeyDown(KEY_ESCAPE) Then End
+    Flip
+Wend
+
+For i = 1 To 10 Step 2
+    Print i
+Next
+
+Repeat
+    n = n + 1
+Until n = 5
+
+Select n
+    Case 1
+        Print "one"
+    Case 2, 3
+        Print "few"
+    Case 4 To 9
+        Print "more"
+    Default
+        Print "other"
+End Select
+
+Const MaxLives = 3
+
+Data 10, 20, "ok"
+Read a, b, s$
+Restore
+
+Dim scores(10)
+scores(0) = 3
+Print ArraySize(scores)
+
+lst = CreateList()
+ListAdd lst, 7
+Print ListGet(lst, 0), ListCount(lst)
+
+Function Double(n)
+    Return n * 2
+End Function
+
+Include "lib.mb"
+Import "lib.mb" As Math
+End
 ```
 
-- **`GLOBAL`**: Explicitly declare a variable as global (this is the default behavior).
-- **`LOCAL`**: Declare a variable that only exists within the current `FUNCTION`.
-- **`STATIC`**: Declare a variable inside a function that retains its value between function calls.
-
-### Record types (`TYPE` … `ENDTYPE`)
-
-You can define **named record types** at global scope (before use). Types are **value data only** (no methods).
+## Do, Exit, Static, Enum, strings
 
 ```basic
-TYPE Platform
-    x, y, z
-    w, h, d
-    r, g, b
-ENDTYPE
-```
-
-Allocate a **typed array** with **`DIM name AS TypeName(count)`**. Indices run from `0` to `count - 1`. Set an element with the **`TypeName(...)` constructor**, passing values in **field declaration order**:
-
-```basic
-CONST N = 4
-DIM plat AS Platform(N)
-plat(0) = Platform(0.0, 1.5, 6.0, 4.0, 0.4, 4.0, 255, 60, 200)
-PRINT plat(0).x
-plat(0).r = 200
-```
-
-Read and write fields with **dot notation** on an indexed element: `arr(i).field = expr`.
-
-**`ERASE(name)`** frees a typed array the same way as other `DIM` arrays when you are done with it. See [Array commands](reference/ARRAY.md) for `DIM`, lengths, and heap behaviour.
-
-**`ERASE ALL`** (the identifier **`ALL`**, case-insensitive) frees **every** VM heap object (arrays, cameras, textures, models, etc.), then sets **all** global and operand-stack values that held a handle to **null**. Equivalent callable form: **`FREE.ALL`**. Use at shutdown or scene resets — not in the middle of an expression. Does **not** replace **`ENTITY.CLEARSCENE`** / **`ENTITY.FREE`** for numeric entity IDs. Avoid naming a variable **`ALL`** if you need per-variable **`ERASE`**. Details: [MEMORY.md](MEMORY.md).
-
-### Constants and enums
-
-**`CONST`** declares a compile-time constant at module scope:
-
-```basic
-CONST MAX_HP = 100
-```
-
-**`ENUM`** groups related integer constants that auto-increment from `0`:
-
-```basic
-ENUM State
+Enum State
     IDLE
     WALK
-    RUN
-    JUMP
-ENDENUM
+End Enum
+Print State.IDLE
+Print STATE_IDLE
 
-IF playerState = State.IDLE THEN ...
-```
+Print $"n={1+1}"
+Print $"hp={3.5:.1f}"
 
-Each member becomes a global constant named **`EnumName_MEMBER`** (for example **`STATE_IDLE`**, **`STATE_WALK`**). You can also read members as **`State.IDLE`**, **`State.WALK`**, and so on — the compiler resolves these to the same integer values.
-
-### String interpolation
-
-Use **`$"..."`** for inline expressions in string literals (similar to C# / Swift):
-
-```basic
-PRINT($"Score: {score}  Health: {hp}")
-PRINT($"Angle: {yaw:.2f}")
-```
-
-- **`{expr}`** is converted with **`STR(expr)`** and concatenated.
-- **`{expr:fmt}`** uses **`FORMAT(expr, "%fmt")`** (for example **`{hp:.1f}`**).
-
-This is compile-time desugaring — no new runtime opcode. For positional placeholders, **`STRING.INTERP("Hi {0}", name)`** still works; see [STRING.md](reference/STRING.md).
-
----
-
-## Control Flow
-
-moonBASIC supports standard control flow structures.
-
-### IF / THEN / ELSE
-
-For conditional logic. `ELSEIF` and `ELSE` are optional.
-
-```basic
-IF score > 1000 THEN
-    PRINT "High score!"
-ELSEIF score > 500 THEN
-    PRINT "Good job!"
-ELSE
-    PRINT "Try again!"
-ENDIF
-```
-
-### SELECT / CASE
-
-For choosing between multiple conditions. `DEFAULT` is optional.
-
-```basic
-SELECT fruit
-    CASE "apple"
-        PRINT "An apple a day..."
-    CASE "banana"
-        PRINT "Potassium!"
-    DEFAULT
-        PRINT "That's not an apple or a banana."
-ENDSELECT
-```
-
-### FOR / NEXT
-
-Loops a specific number of times. `STEP` is optional and defaults to 1.
-
-```basic
-; Count from 1 to 10
-FOR i = 1 TO 10
-    PRINT i
-NEXT
-
-; Count down from 10 to 1 by -2
-FOR i = 10 TO 1 STEP -2
-    PRINT i
-NEXT
-```
-
-### FOR EACH … IN
-
-Iterate every element of a **`DIM`** array (1-based indices internally):
-
-```basic
-DIM enemies(10)
-FOR EACH e IN enemies
-    IF e.hp <= 0 THEN ENTITY.FREE(e.mesh)
-NEXT
-```
-
-The loop variable **`e`** is assigned each element in order. This works with typed arrays (`DIM arr AS Type(n)`) and untyped numeric arrays.
-
-### FOR … = EACH(Type)
-
-Iterate every live **`NEW(Type)`** instance (tracked by the VM at runtime):
-
-```basic
-TYPE Enemy
-    FIELD hp
-ENDTYPE
-
-FOR e = EACH(Enemy)
-    IF e.hp <= 0 THEN DELETE e
-NEXT
-```
-
-The loop variable is a handle to each instance. Instances are registered when created with **`NEW`** and removed when **`DELETE`**d.
-
-### WHILE / WEND
-
-Loops as long as a condition is true.
-
-```basic
 x = 0
-WHILE x < 5
-    PRINT x
+Do
     x = x + 1
-WEND
+    If x = 3 Then Exit Do
+Loop
+
+Function Hits()
+    Static n = 0
+    n = n + 1
+    Return n
+End Function
 ```
 
-### REPEAT / UNTIL
+`Do` … `Loop` repeats. `Do While cond` … `Loop` tests at the top. `Do` … `Loop Until cond` and `Do` … `Loop While cond` test at the bottom. `Exit Do`, `Exit For`, `Exit While`, and `Exit Repeat` leave that kind of loop. A bare `Exit` leaves the nearest loop. `Exit Function` returns 0.
 
-Loops until a condition becomes true. The loop body is always executed at least once.
+`Static n = 0` inside a function keeps `n` across calls. The first call starts at the written value. Later calls see the value left last time.
+
+`Enum State` defines `IDLE`, `STATE_IDLE`, and a record named `State`, so `State.IDLE` is `0`. The next name is one higher unless you write `WALK = 4`.
+
+`$"text {expr}"` builds one string. `{expr:.2f}` formats a number (`3.50`). `{name:s}` inserts text.
+
+## Functions, instances, and coroutines
+
+`As` on a parameter, a function result, a `Local`, a `Global`, or a `Static` accepts `Integer`, `Float`, `String`, `Bool`, or a `Type` name. `Integer` truncates. `Bool` becomes `1` or `0`. `String` stringifies. A user type must be that type, or `0`. Later assigns to that name keep the same rule.
 
 ```basic
-x = 10
-REPEAT
-    PRINT x
-    x = x - 1
-UNTIL x = 0
+Local hp As Integer = 3.9
+hp = hp + 0.6
+Print hp
 ```
 
-### DO / LOOP
+`hp` starts at `3`. After the add it is `4`. `Local hp% = 3.9` is the same truncation, written with a suffix instead of `As`.
 
-The `DO...LOOP` structure is flexible and can be combined with `WHILE` or `UNTIL` at the start or end of the loop.
+`@Name` is a function value. `Function()` … `End Function` with no name is an anonymous function. Call either with `f()`.
+
+`New(Enemy)` creates an `Enemy` and remembers it. `For e = Each(Enemy)` walks those instances. `Delete e1` drops that instance and sets the variable to `0`. `Erase a` sets one array, type, map, or function variable to `0`. `Erase All` does that for every global of those kinds. It does not free entity ids.
+
+`Dim scores(10)` is indexes `0` through `10` (Blitz). `Dim plat As Platform(4)` follows the moonBASIC count: indexes `0` through `3`. A type body can list fields as `x, y, z` or as `Field x`. `EndType`, `EndEnum`, `EndIf`, `EndFunction`, and `EndSelect` are one word or two.
+
+`String.Interp("Hi {0}", name)` fills numbered holes. `Format(3.5, "%.1f")` and `String.Format` do the same job as `{expr:.1f}`. `Free.All` is `Erase All`. 
+
+A `Coroutine` block starts when the program starts. `Yield` pauses it until the next `Flip`, or until the program ends. `Coroutine.Wait(seconds)` pauses for that long. `Coroutine.Start(@Fn)` starts a normal function as a coroutine and returns its id (`1` for the first coroutine, including blocks that started on their own).
 
 ```basic
-; Loop while condition is true
-DO WHILE x < 10
-    x = x + 1
-LOOP
+Function Cut(n As Integer) As Integer
+    Return n + 0.9
+End Function
 
-; Loop until condition is true
-DO UNTIL x = 10
-    x = x + 1
-LOOP
+f = Function()
+    Return 7
+End Function
+Print f()
+Print Coroutine.Start(@Cut)
 
-; Post-condition checks
-DO
-    x = x - 1
-LOOP WHILE x > 0
+Type Enemy
+    Field hp
+End Type
+e1 = New(Enemy)
+For e = Each(Enemy)
+    Print e.hp
+Next
+Delete e1
+Erase All
 
-DO
-    x = x - 1
-LOOP UNTIL x = 0
+Coroutine Tick
+    Yield
+    Print "after"
+End Coroutine
 ```
 
-### Exiting Loops
+## Struct / Type
 
-You can exit a loop early using the `EXIT` command followed by the loop type.
-
-- `EXIT FOR`
-- `EXIT WHILE`
-- `EXIT REPEAT`
-- `EXIT DO`
-
----
-
-## Functions
-
-Create reusable blocks of code with `FUNCTION`. Functions can accept parameters and return a value.
+`Struct` and `Type` are the same. Fields, a constructor, and `.field`. Methods use `Self` (or `This`, or a leading `.x`). Assignment shares the object; `Copy` makes another one.
 
 ```basic
-; A function that takes two numbers and returns their sum
-FUNCTION Add(a, b)
-    RETURN a + b
-ENDFUNCTION
+Struct Vec
+    Field x
+    Field y
+    Method Length()
+        Return Sqr(Self.x * Self.x + Self.y * Self.y)
+    End Method
+End Struct
 
-result = Add(5, 10)
-PRINT result ; Outputs 15
+v = Vec(3, 4)
+Print v.x, v.Length()
+w = v
+w.x = 0
+Print v.x
 ```
 
-### Returning Values
+`v = New Vec` is an empty instance. `End Type` / `EndStruct` / `End Method` also work.
 
-Use the `RETURN` keyword to send a value back from a function. The type of the returned value is determined by the value itself (e.g., `RETURN 5` returns an integer, `RETURN "hello"` returns a string).
+`Method Vec.Add(n)` after the type is allowed.
 
-### Multiple return values
+Assignment shares the struct. Changing `w.x` also changes `v`. `Copy(v)` is a separate object.
 
-Return several values with a comma-separated **`RETURN`**, then unpack them with comma-separated assignment:
+Several fields can sit on one line: `Field x, y, z`.
+
+## Arrays of types
+
+`Dim pads(8) As Pad` makes a Blitz array (indexes `0` through `8`). Empty slots stay `0` until you write a field or store a value. `pads(i).y = 1` creates a `Pad` in that slot and sets the field. `For p In pads` and `For Each p In pads` visit slots that hold a value and skip the empty ones. Field writes on the loop variable change the array element. `Redim pads(4) As Pad` builds a new array and copies the overlapping slots. `scores(i)` and `scores[i]` are the same index. A missing index reads as `0`.
 
 ```basic
-FUNCTION GetPlayerPos()
-    RETURN px, py, pz
-ENDFUNCTION
-
-x, y, z = GetPlayerPos()
+Type Pad
+    Field x, y, z, w, d
+End Type
+Dim pads(8) As Pad
+pads(1).x = 10
+pads(1).y = 2
+For p In pads
+    Print p.x
+Next
 ```
 
-The compiler packs multiple values into a temporary **1-based array** for the caller; **`a, b, c = expr`** unpacks that array into separate variables. You do **not** need to **`ERASE`** the temporary — only **`ERASE`** handles you explicitly stored in a **`DIM`** variable.
+`CreateList()` values work with `For item In list` as well. Numbers in a `For` loop are still `For i = 1 To n`.
 
-For helpers that still return a **single float** (for example **`BOXTOPLAND`**), assign to one variable — see [GAMEHELPERS.md](reference/GAMEHELPERS.md).
+## Defaults, locals, and several results
 
-**Legacy pattern (still valid):** return a **`DIM`** array handle yourself when you need a long-lived tuple on the heap:
+Parameters can have defaults, and a default may use an earlier parameter. Inside a `Function`, a new name is local. `Global n` (with no value) keeps assigning the existing global and does not reset it. `Strict` rejects a bare assignment in a function unless the name is a parameter, a `Local`, or a `Global`.
+
+`Return a, b` and `a, b = 1, 2` pack and unpack a list of values. One function still returns one value; that value may be a vector of several numbers.
 
 ```basic
-FUNCTION PlatformSnap(...)
-    DIM r(2)
-    r(0) = 1.0
-    r(1) = landY
-    RETURN r
-ENDFUNCTION
-h = PlatformSnap(...)
-; read h(1), then ERASE h when done
+Function Add(a, b = 10)
+    Return a + b
+End Function
+
+n = 1
+Function Bump()
+    Global n
+    n = n + 1
+End Function
 ```
 
-Use **`LOCAL`** inside `FUNCTION` for temporaries so names do not collide with globals.
+`Read coin.x, coin.y` stores DATA into fields. `coin` must already be a struct.
 
-### Function references
+## Import / Namespace
 
-Pass callbacks without fragile string names using **`@FunctionName`** or an anonymous function literal:
+`Include "file.mb"` splices the file into this program.
+
+`Import "file.mb"` is the same. `Import "file.mb" As Math` prefixes types and functions: `Math.Double(2)`.
 
 ```basic
-FUNCTION OnHit(a, b)
-    PRINT "hit!"
-ENDFUNCTION
-
-PHYSICS3D.ONCOLLISION(bodyA, bodyB, @OnHit)
-TWEEN.ONCOMPLETE(tw, @OnDone)
-
-; Anonymous callback
-onHit = FUNCTION(a, b)
-    PRINT "hit!"
-ENDFUNCTION
-
-; Call a stored reference
-cb = @OnHit
-cb(bodyA, bodyB)
+Namespace Util
+    Function Sum(a, b)
+        Return a + b
+    End Function
+End Namespace
+Print Util.Sum(1, 2)
 ```
 
-The compiler emits a first-class function-reference value (`KindFunc`). APIs that accept callbacks accept either a **string name** (legacy) or **`@func`** / a **`FUNCTION() … ENDFUNCTION`** expression assigned to a variable.
+See `examples/struct.mb` and `examples/modern.mb`.
 
-### Coroutines
+`Const name = value` is a compile-time name. `Data` / `Read` / `Restore` walk a program-wide DATA pointer.
 
-Use block syntax or **`COROUTINE.START`**:
+## Strict, maps, Try, and states
+
+`Strict` at the top of the file makes a bare name an error until it is a parameter, a `Local`, a `Global`, or a `Static`. Without `Strict`, a name that has never been written reads as `0`.
 
 ```basic
-COROUTINE patrol
-    WHILE TRUE
-        PRINT "step"
-        COROUTINE.WAIT(1.0)
-        YIELD
-    WEND
-ENDCOROUTINE
-
-; patrol handle is started automatically; resumes each frame
+Strict
+Local hp% = 3.9
+Local name$ = 12
 ```
 
-Or the explicit form:
+`hp%` is `3` (the `%` suffix truncates). `name$` is the string `"12"` (the `$` suffix stringifies). `#` marks a float and does not change the value.
+
+`CreateMap()` returns a map. Keys are strings, compared without case. `MapSet m, "hp", 3` stores a value. `MapGet(m, "hp")` reads it, or `0` when the key is absent. `MapHas`, `MapDelete`, and `MapCount` test, remove, and count. `m("hp")` and `m("hp") = 3` are the same get and set. `Map.Get` is `MapGet`.
 
 ```basic
-FUNCTION Patrol()
-    WHILE TRUE
-        PRINT "step"
-        COROUTINE.WAIT(1.0)
-        YIELD
-    WEND
-ENDFUNCTION
-
-co = COROUTINE.START(@Patrol)
+Local m = CreateMap()
+MapSet m, "hp", 3
+m("name") = "Ada"
+Print MapGet(m, "hp"), m("name"), MapCount(m)
 ```
 
-### Typed function signatures (optional)
-
-Add **`AS type`** on parameters and return values for compile-time checks:
+`Try` runs a block. A runtime error, including a failed `Assert`, jumps to `Catch`. The name after `Catch` receives the error text. `End Try` closes the block.
 
 ```basic
-FUNCTION Add(a AS FLOAT, b AS FLOAT) AS FLOAT
-    RETURN a + b
-ENDFUNCTION
+Try
+    ReadText "missing.txt"
+Catch err$
+    Print err$
+End Try
 ```
 
-Supported types: **`INTEGER`**, **`FLOAT`**, **`STRING`**, **`BOOL`**, or a user **`TYPE`** name. Multi-return: **`AS INT, INT`**.
+`CreateStateMachine()` returns an id. `AddState sm, "idle", "OnIdle"` records a function name; the first state added is the current one. `GoState sm, "walk"` switches. `UpdateState sm` calls the current state's function. `AddTransition sm, from$, to$, func$` runs first: a nonzero `func()` switches to `to$`. `from$` of `*` matches whatever state is current. `StateName(sm)` is that name. `Callback(OnIdle)` is a function value, the same kind of value as `@OnIdle`.
 
-Set asset roots before loading files:
+`CreateUtility()` returns an id you do not pass to `UpdateState`. `UtilityConsider u, "attack", score` stores a number. `UtilityChoose(u)` returns the name with the highest score.
 
 ```basic
-ASSET.PATH("assets/")
-model = MODEL.LOAD("player.glb")
+Local sm = CreateStateMachine()
+AddState sm, "idle", "OnIdle"
+Function OnIdle()
+    Print "idle"
+End Function
+UpdateState sm
 ```
 
-### Exiting Functions
+## Dot methods (entity handles)
 
-You can exit a function at any point using `EXIT FUNCTION`.
+`recv.Name(` is a method. `recv.Name` without `(` is still a field (`v.x`).
+
+`cam.Position(0, 2.2, -8)` is `Entity.SetPos(cam, 0, 2.2, -8)`. Mutating commands return the handle, so this works:
 
 ```basic
-FUNCTION CheckValue(val)
-    IF val < 0 THEN
-        PRINT "Value cannot be negative."
-        EXIT FUNCTION
-    ENDIF
-    PRINT "Value is valid."
-ENDFUNCTION
+box = CreateCube().Scale(1, 1, 1).Position([0, 1, 0]).Color($FFECc8)
 ```
 
----
+Classic `PositionEntity box, 0, 1, 0` is unchanged.
 
-## INCLUDE and IMPORT (splitting programs across files)
+| Method | Command |
+| --- | --- |
+| `Position` | `SetPosition` / `PositionEntity` |
+| `Scale` | `SetScale` / `ScaleEntity` |
+| `Rotate` / `Rotation` | `SetRotation` / `RotateEntity` |
+| `Color` | `EntityColor` |
+| `Alpha` | `EntityAlpha` |
+| `Move` / `Translate` / `Turn` | `MoveEntity` / `TranslateEntity` / `TurnEntity` |
+| `Point` / `LookAt` | `PointEntity` |
+| `Hide` / `Show` | `HideEntity` / `ShowEntity` |
+| `Name` / `Parent` / `Texture` | `NameEntity` / `EntityParent` / `EntityTexture` |
+| `Shininess` / `Specular` | `EntityShininess` / `EntitySpecular` |
+| `Follow` | `CameraFollow` |
 
-**`INCLUDE "path.mb"`** merges another **`.mb`** file at **compile time** (not **`.md`** — docs under `docs/` are reference only). Full behavior: path resolution, include-once, cycles, shared globals/functions, and **`MOONBASIC_PATH`**: see the WAVE reference **[INCLUDE.md](reference/INCLUDE.md)**.
+Weather: `WEATHER_CLEAR` `WEATHER_RAIN` `WEATHER_SNOW` `WEATHER_FOG` `WEATHER_STORM` (also `0`–`4`). `SetWeather(WEATHER_SNOW)` (1.5s blend). `SetWeatherTransition("storm", 0.85, 10)`.
 
-**`IMPORT "package"`** loads a package entry file from configured package roots (for example `physics_helper/main.mb`). Search paths are set via **`MOONBASIC_PKG`** / **`SetPackageRoots`** — same infrastructure as shared libraries. Use **`INCLUDE`** for files next to your game; use **`IMPORT`** for reusable packages installed under a packages folder. See [ROADMAP.md](ROADMAP.md) for the full package manifest story.
+`CreateList` / `ListAdd` / `ListGet` / `ListSet` / `ListCount` / `ListRemove` are interpreter lists (not `Dim` arrays).
 
-Quick facts: case-insensitive keyword; paths resolve relative to the **including** file, then optional package roots; duplicate includes of the same file are skipped; circular includes error at compile time; **no** per-frame runtime cost (merge is compile-time only).
+`Replace`, `String`, and `Instr` with a start index are the rest of the classic string set. `ReadFile` / `WriteFile` / `OpenFile` plus `ReadLine` / `WriteLine` and the little-endian `Read*` / `Write*` calls are sequential files. A failed open is `0`. See [COMMANDS.md](COMMANDS.md).
+
+## Debugging
+
+```basic
+Function Damage(hp, amount)
+    Assert amount >= 0, "negative damage " + amount
+    DebugLog "hp " + hp + " -> " + (hp - amount)
+    If hp - amount < 0 Then DebugLog "overkill", "warn"
+    Return hp - amount
+End Function
+```
+
+`DebugLog msg$ [, level$]` prints `[debug] game.mb:3: hp 10 -> 7` on stdout. Level `"warn"` or `"error"` prints `[debug:warn]` / `[debug:error]` on stderr, so the IDE lists it under Problems. It is silent unless the game runs with `-debug`, with `MOON_DEBUG=1`, or from the IDE, so a shipped game stays quiet.
+
+`Assert cond [, msg$]` does nothing when `cond` is true. When it is false the program stops with `game.mb:2: Assert failed: negative damage -3` and exit code 1, even inside the game loop after `Flip` (other command errors only print there). `Try` / `Catch` catches it like any runtime error.
+
+`DebugBreak` pauses in the debugger at its line. Without `-debug` it does nothing.
+
+`moon game.mb -debug [-break 10,20]` runs under the debugger. It pauses on `-break` lines, on `DebugBreak`, and on a failed `Assert`, prints the line and the variables in scope, and reads commands at `debug>`:
+
+| Command | Meaning |
+| --- | --- |
+| `c` | Continue to the next breakpoint |
+| `s` | Step into: the next statement, inside a `Function` or `Method` if this line calls one |
+| `n` | Step over: the next statement at this call depth or shallower |
+| `o` | Step out: run until the current `Function` / `Method` returns |
+| `bt` | Call stack, innermost first: `#0 Sq game.mb:6`, `#1 (main) game.mb:14` |
+| `locals` / `globals` / `vars` | Variables with values. Strings are quoted, arrays show their size and first elements, `Type` instances show their fields |
+| `p expr` | Evaluate any expression in the paused frame: `p player.x + 1`, `p arr(2)` |
+| `b 30` / `d 30` | Add or remove a breakpoint (`d` alone clears all) |
+| `q` | Stop the program |
+
+Names show without their `$` / `%` / `#` suffix. `-debugjson` prints each pause as one `@debug {...}` line (reason, line, depth, stack, locals, globals) and each `p` as `@eval {...}`. The IDE uses that form.
+
+In the IDE, Ctrl+F5 runs with the debugger. F9 or a gutter click toggles a breakpoint. When paused, the line is highlighted and the Debug sidebar shows the call stack (click a frame to jump to its line), locals, globals, and a watch list that is re-evaluated at every pause. F5 continues, F10 steps over, F11 steps into, Shift+F11 steps out, Shift+F5 stops.
+
+Line numbers are those of the main file. Lines inside `Include` / `Import` files are reported with their own line numbers but the main file's name, and a breakpoint on line 10 also stops on line 10 of an included file. A compiled game (`moon compile`) keeps `DebugLog` (under `MOON_DEBUG=1`) and `Assert`; `DebugBreak` compiles to nothing.
+
+## Editor / language server
+
+`moonsls` (also `moon lsp`) is a stdio LSP for `*.mb` files (language id `moonbasic`). The IDE looks for `moonsls.exe` beside the project, and runs games with `moon.exe`.
+
+```powershell
+go build -o moon.exe ./cmd/moon
+go build -o moonsls.exe ./cmd/moonsls
+.\moonsls.exe
+```
+
+Capabilities: full-document sync, parse diagnostics, hover, completion, go-to-definition and document symbols for functions in the same file. Cursor/VS Code: `.vscode/settings.json` associates `*.mb`; extension sources are in `editors/vscode`.
+
+`Graphics` / `Graphics2D` open Ebiten. `Graphics3D` opens G3N (**OpenGL 3.3 core** required; 4.x optional). Call one of them before drawing.
+
+`Flip` ends the current frame (see [ARCHITECTURE.md](ARCHITECTURE.md)). Escape / `WindowShouldClose` are ignored until the first `Flip`, so `While Not Input.KeyDown(1)` enters the loop. Still call `Flip` every frame. Demos often wait `frames > 8` before `Input.KeyHit(KEY_ESCAPE)`.

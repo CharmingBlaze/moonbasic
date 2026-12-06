@@ -1,0 +1,71 @@
+; Island Orbit — a generated island: beaches, forests, a snowy peak, and sea.
+; The camera circles the island. Esc quits.
+
+Graphics3D(1280, 720)
+SetWindowTitle("moonBASIC — Island Orbit")
+cam = CreateCamera()
+SetCameraRange(cam, 1, 1800)
+sun = CreateDirectionalLight()
+SetLightDirection(sun, 42, 30, 0)
+SetLightColor(sun, 255, 240, 214)
+SetLook "modern"
+SetShadowDistance(1100)
+SetBloom 0.06
+; A little haze: the sky's low band and the fog share one color, so the sea
+; melts into the sky with no horizon line.
+SetSkyGradient(128, 178, 222, 196, 218, 236)
+SetFog(196, 218, 236, 300, 1400)
+SetClouds(0.32, 0.7, 0.12)
+
+; 800 m across, peaks up to 160 m, sea at 30% of that.
+sea# = 48
+hm = GenerateHeightmapPreset("mountain-island", 256, 256, 2026)
+HydraulicErodeHeightmap(hm, 3200, 24)
+ground = CreateTerrainFromHeightmap(hm, 800, 800, 160)
+ApplyTerrainSplat(ground)
+BakeTerrain(ground)
+SetTerrainGrassCoverage(ground, 0.2)
+SetTerrainWaterHeight(ground, sea + 0.8)
+SetTerrainBlend(ground, 1.2)
+SetTerrainRockColor(ground, 138, 120, 98)
+SetTerrainSnow(True, 132)
+SetTerrainStreamRadius(ground, 5)
+SetStreamOrigin(0, 0, 0)
+
+water = CreateWater(4096, 4096, 96)
+SetWaterLevel(sea)
+SetWaterStyle("ocean")
+SetWaterColor(30, 54, 96)
+SetWaterShallow(30, 178, 178, 12)
+SetWaterClarity(3)
+SetWaterWaves(0)
+EnableWaterReflection(True)
+EnableWaterRefraction(True)
+
+; Generated trees, a few shapes of each kind, planted as real meshes, with
+; clearings so the long shadows have open ground to fall on.
+SetTerrainClearings(ground, 1)
+pineA = CreateTree("pine", 1)
+pineB = CreateTree("pine", 2, 24)
+oakA = CreateTree("oak", 3)
+oakB = CreateTree("oak", 4, 17)
+TerrainTrees(ground, pineA, 0.14)
+TerrainTrees(ground, pineB, 0.12)
+TerrainTrees(ground, oakA, 0.06)
+TerrainTrees(ground, oakB, 0.05)
+SetTerrainGrass(ground, 1)
+
+a# = 0
+frames = 0
+While 1
+    frames = frames + 1
+    a = a + 9 * Time.Delta()
+    cam.Position(Math.Sin(a) * 520, 210, Math.Cos(a) * 520)
+    CameraLookAt(cam, 0, 40, 0)
+    RenderWorld
+    Flip
+    If frames > 8
+        If Input.KeyHit(KEY_ESCAPE) Then End
+    EndIf
+Wend
+End

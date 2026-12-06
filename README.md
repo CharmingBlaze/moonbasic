@@ -1,207 +1,109 @@
 <p align="center">
   <strong>moonBASIC</strong><br/>
-  <em>A modern BASIC for games — readable scripts, real compiler, real engine.</em>
+  <em>BASIC for making 3D and 2D games. Write a short program, press F5, and it runs.</em>
 </p>
 
 <p align="center">
   <a href="https://github.com/CharmingBlaze/moonbasic/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/CharmingBlaze/moonbasic?style=flat-square&label=latest&color=c48a2a"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-1a1f2e?style=flat-square"></a>
-  <a href="https://github.com/CharmingBlaze/moonbasic/releases/latest"><img alt="The Book included" src="https://img.shields.io/badge/the%20book-in%20latest%20release-5a6374?style=flat-square"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/CharmingBlaze/moonbasic/releases/latest"><strong>Download latest</strong></a>
+  <a href="https://github.com/CharmingBlaze/moonbasic/releases/latest"><strong>Download</strong></a>
   ·
-  <a href="docs/BEGIN_HERE.md"><strong>Begin here</strong></a>
+  <a href="docs/GETTING_STARTED.md"><strong>Getting started</strong></a>
   ·
-  <a href="docs/THE_MOONBASIC_BOOK.md"><strong>Read the Book</strong></a>
+  <a href="docs/GUIDE.md"><strong>The guide</strong></a>
+  ·
+  <a href="docs/COMMANDS.md"><strong>Every command</strong></a>
   ·
   <a href="examples/"><strong>Examples</strong></a>
 </p>
 
 ---
 
-**moonBASIC** is a game programming language with a compiler, bytecode VM, and full runtime in one stack. Write `.mb` files. Open a window. Draw 2D or 3D. Bounce things with Box2D or Jolt. Ship a zip.
-
-You do **not** need Go, GCC, CMake, or this repo’s engine guts to make games. Download a release. Extract. Hit **F5**.
-
-This repository is the **official download + docs hub** for **Windows**, **Linux**, and **macOS (Apple Silicon)**.  
-Engine source for contributors: **[moonbasic-compiler](https://github.com/CharmingBlaze/moonbasic-compiler)**.
-
-![moonBASIC IDE — editor, documentation, check, compile, and run](docs/images/moonbasic-ide.png)
-
----
-
-## Get it in 30 seconds
-
-### 1. Download (Windows first)
-
-Grab the **IDE bundle** from **[Releases → latest](https://github.com/CharmingBlaze/moonbasic/releases/latest)** (currently **v1.3.3**):
-
-| Platform | File |
-|----------|------|
-| **Windows x64** | [`moonbasic-v1.3.3-ide-windows-amd64.zip`](https://github.com/CharmingBlaze/moonbasic/releases/download/v1.3.3/moonbasic-v1.3.3-ide-windows-amd64.zip) |
-| **Linux x64** | [`moonbasic-v1.3.3-ide-linux-amd64.tar.gz`](https://github.com/CharmingBlaze/moonbasic/releases/download/v1.3.3/moonbasic-v1.3.3-ide-linux-amd64.tar.gz) |
-| **macOS Apple Silicon** | [`moonbasic-v1.3.3-ide-macos-arm64.tar.gz`](https://github.com/CharmingBlaze/moonbasic/releases/download/v1.3.3/moonbasic-v1.3.3-ide-macos-arm64.tar.gz) |
-
-Short names like `moonbasic-v1.3.3-windows-amd64.zip` are the **same complete package**. Details: **[RELEASES.md](RELEASES.md)**.
-
-### 2. Extract & launch
-
-| OS | Start |
-|----|--------|
-| Windows | Extract → run **`START-IDE.bat`** |
-| macOS | Extract → run **`START-IDE.command`** |
-| Linux | Extract → `chmod +x START-IDE.sh` → **`./START-IDE.sh`** |
-
-Keep every file from the archive together (on Windows that includes any `lib*.dll` next to `moonrun.exe`).
-
-### 3. Run something
-
-Open `samples/hello.mb` → press **F5**.
-
-| Shortcut | Action |
-|----------|--------|
-| **F5** | Run (`moonrun`) |
-| **Ctrl+Shift+C** | Check syntax |
-| **Ctrl+Shift+B** | Compile to `.mbc` |
-| **Alt+H** | Help at cursor |
-
----
-
-## What's in the download
-
-Every OS package is a **complete user kit**:
-
-| Piece | What it does |
-|-------|----------------|
-| **`moonbasic-ide`** | Desktop editor + built-in docs |
-| **`moonbasic`** | Compiler, `--check`, LSP |
-| **`moonrun`** | Game runtime (window, graphics, physics, audio) |
-| **`docs/`** | Full documentation offline |
-| **`samples/`** | Starter scripts |
-
-Same **latest** release also includes:
-
-| Download | For |
-|----------|-----|
-| `moonbasic-*-vscode.vsix` | VS Code / Cursor syntax + LSP |
-| **`moonBASIC-The-Book.zip`** | The Book — Markdown + Word + PDF |
-| `moonBASIC-The-Book.docx` / `.pdf` | Word or PDF alone |
-
-> **Latest = the complete kit.** IDE + compiler + `moonrun` + docs + samples + The Book.  
-> Day-to-day play = **`moonrun game.mb`**. Plain `moonbasic game.mb` only writes bytecode — it does **not** open a window.
-
----
-
-## Taste of the language
-
-No `#` / `$` / `%` suffixes. Plain names. `Namespace.Method` APIs. Handles that chain.
-
 ```basic
-APP.OPEN(960, 540, "Hello moonBASIC")
-APP.SETFPS(60)
+Graphics3D(960, 600, 0, 2)
+camera = CreateCamera()
+light = CreateLight()
+cube = CreateCube()
+PositionEntity(cube, 0, 0, 5)
 
-WHILE NOT (INPUT.KEYDOWN(KEY_ESCAPE) OR APP.SHOULDCLOSE())
-    RENDER.CLEAR(20, 24, 40)
-    DRAW.TEXT("I made a window.", 40, 40, 22, 255, 255, 255, 255)
-    RENDER.FRAME()
-WEND
-
-APP.CLOSE()
+While Not KeyDown(1)        ; key 1 is Esc
+    TurnEntity(cube, 0.4, 0.7, 0)
+    RenderWorld
+    Flip
+Wend
 ```
 
-Spin a cube, play Pong, hop like a tiny Mario — all in [`examples/`](examples/):
+That's a whole program: a cube that spins until you press Esc. When your game is ready, press **F7** and moonBASIC turns it into a folder anyone can unzip and play, with nothing to install.
 
-| Try this | Path |
-|----------|------|
-| Game loop | `examples/guides/game_loop.mb` |
-| Pong | `examples/pong/` |
-| Spinning cube | `examples/spin_cube/` |
-| Third-person hop | `examples/mario64/modern_blitz_hop.mb` |
+## Download
 
-```bash
-moonbasic new MyGame
-cd MyGame
-moonrun main.mb
-```
+| File | What it is |
+| --- | --- |
+| [**moonBASIC-2.0.0-windows-amd64.zip**](https://github.com/CharmingBlaze/moonbasic/releases/latest/download/moonBASIC-2.0.0-windows-amd64.zip) | **The SDK.** The IDE, compiler, manual, 120+ examples, and two complete games with source. |
+| [Greenwood-2.0.0-windows.zip](https://github.com/CharmingBlaze/moonbasic/releases/latest/download/Greenwood-2.0.0-windows.zip) | *Greenwood*, a hunting game on a generated forest island, built with moonBASIC. Unzip and play. |
+| [TheBlackVeil-2.0.0-windows.zip](https://github.com/CharmingBlaze/moonbasic/releases/latest/download/TheBlackVeil-2.0.0-windows.zip) | *The Black Veil*, built with moonBASIC. Unzip and play. |
 
----
+All files are on the [releases page](https://github.com/CharmingBlaze/moonbasic/releases/latest).
 
-## Learn without drowning
+**You need:** Windows 10 or 11 (64-bit) and a graphics card or chip with OpenGL 3.3, which almost any PC made since 2012 has. You don't need Go, a C compiler, or anything else installed.
 
-| Path | What you get |
-|------|----------------|
-| **[The Book](docs/THE_MOONBASIC_BOOK.md)** | Funny full guide — also [Word / PDF](docs/book/) |
-| **[BEGIN_HERE.md](docs/BEGIN_HERE.md)** | Install + why the game loop looks like that |
-| **[FIRST_HOUR.md](docs/FIRST_HOUR.md)** | Friendly first hour |
-| **[GETTING_STARTED.md](docs/GETTING_STARTED.md)** | IDE, shipping, VS Code debug |
-| **[LANGUAGE.md](docs/LANGUAGE.md)** | Syntax & language rules |
-| **[systems/GUIDES.md](docs/systems/GUIDES.md)** | Topic guides (loop, sprites, physics, …) |
-| **[COMMANDS.md](docs/COMMANDS.md)** · **[reference/](docs/reference/)** | Command index & API pages |
-| **[RELEASES.md](RELEASES.md)** | What each release asset is |
+## Install
 
----
+1. Unzip `moonBASIC-2.0.0-windows-amd64.zip` somewhere you keep programs, such as `Documents\moonBASIC`.
+2. Double-click **moonBASIC.exe**.
+3. Click **New project**, pick **Empty 3D**, and press **F5**.
 
-## What the engine can do
+There is no installer. To uninstall, delete the folder.
 
-| Area | Stack |
-|------|--------|
-| Window / graphics / audio | **Raylib** (via the full runtime) |
-| 2D physics | **Box2D** |
-| 3D physics & character controller | **Jolt** |
-| Multiplayer | **ENet** (where enabled) |
-| Workflow | Same `.mb` path on Windows & Linux |
+The first time, Windows may say *"Windows protected your PC"* because the programs aren't signed yet. Click **More info**, then **Run anyway**.
 
-Write 2D or 3D in one language. Prefer modern `CAMERA.CREATE` / `ENTITY.SETPOS` / handle methods; Easy Mode Blitz-style names still exist if you’re porting old muscle memory.
+**Start Here.html** in the folder walks you from there to a game you can share. It's the same page as [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).
 
----
+## What's in the SDK
 
-## Terminal workflow
+| | |
+| --- | --- |
+| **moonBASIC.exe** | The IDE: code completion, hover help, F5 to run, a debugger with breakpoints and watches, a command browser, and F7 to package a game. |
+| **Start Here.html** | The getting-started page. |
+| `docs\` | The manual: the language, every command, and a guide to each engine area. |
+| `examples\` | Small programs, one idea each. Open one and press F5. |
+| `games\` | *Greenwood* and *The Black Veil*, with full source. |
+| `extras\vscode\` | A VS Code extension, if you'd rather use VS Code. |
+| `bin\` | The `moon` compiler and `moonsls` language server. |
 
-`moonbasic` and `moonrun` live next to the IDE. Optional: run **ADD-TO-PATH**.
+## What the engine does
 
-```bash
-moonrun --version
-moonbasic --check main.mb
-moonrun main.mb
-moonbasic main.mb          # writes main.mbc
-moonbasic install-vscode   # from a full-runtime / IDE extract
-```
+- **3D:** meshes, glTF/FBX models, skinned animation, PBR materials, shadows, post-processing, shaders, terrain, water, weather, particles.
+- **2D:** sprites, tilemaps (Tiled), 2D lighting and particles.
+- **Physics:** Jolt in 3D (bodies, joints, characters, cars, tanks, boats, cloth) and Chipmunk in 2D.
+- **And:** audio (wav, ogg, mp3, flac), UI, scenes, an ECS, pathfinding and crowds, and LAN multiplayer.
 
-**VS Code / Cursor:** install `moonbasic-*-vscode.vsix` from Releases (Extensions → Install from VSIX), or use the all-in-one IDE.
+[docs/STATUS.md](docs/STATUS.md) lists what is complete and what is partial.
 
----
+## The manual
 
-## Ship a game to friends
+Start with **[Getting started](docs/GETTING_STARTED.md)**, then **[the guide](docs/GUIDE.md)**: values, loops, functions, the frame loop, a 3D scene, a 2D scene, physics, walking and saving, each as a short program you can run.
 
-1. Keep the **same release tag** you tested with.
-2. Zip `moonrun` + your `.mb` / `.mbc` + `assets/` (or tell players to install the same full runtime).
-3. Give them a one-line launcher: `moonrun main.mb`.
+| Reference | Topic guides | |
+| --- | --- | --- |
+| [Language](docs/LANGUAGE.md) | [Graphics](docs/GRAPHICS.md) · [Lighting](docs/LIGHTING.md) · [Shadows](docs/SHADOWS.md) | [Physics](docs/PHYSICS.md) · [Vehicles](docs/VEHICLES.md) |
+| [Every command](docs/COMMANDS.md) | [Meshes](docs/MESHES.md) · [Animation](docs/ANIMATION.md) · [PBR](docs/PBR.md) | [Audio](docs/AUDIO.md) · [UI](docs/UI.md) · [Scenes](docs/SCENES.md) |
+| [Packaging a game](docs/RELEASE.md) | [Terrain](docs/TERRAIN.md) · [Water](docs/WATER.md) · [Weather](docs/WEATHER.md) | [Networking](docs/NETWORK.md) · [Navigation](docs/NAV.md) |
+| [The IDE and projects](docs/STUDIO.md) | [Particles](docs/PARTICLES.md) · [Post FX](docs/POSTFX.md) · [Shaders](docs/SHADERS.md) | [ECS](docs/ECS.md) · [Debugging](docs/DEBUG.md) |
 
-More: **[GETTING_STARTED.md — Ship your game](docs/GETTING_STARTED.md)**.
+The full list is in [docs/](docs/).
 
----
+## Examples and games
 
-## Contributing / building from source
+Every program in the SDK is also here to read: [examples/](examples/) has the single-idea demos, and [games/](games/) has the source of *Greenwood* (`games/hunter`) and *The Black Veil* (`games/black_veil`).
 
-This hub is **downloads + docs + examples**. It is **not** the engine build tree.
+## Older versions
 
-| Want | Go |
-|------|-----|
-| Play / learn | Stay here — [Releases](https://github.com/CharmingBlaze/moonbasic/releases/latest) |
-| Hack the compiler / runtime / IDE | **[moonbasic-compiler](https://github.com/CharmingBlaze/moonbasic-compiler)** |
-
----
+Releases up to v1.3.3 were an earlier moonBASIC engine. They stay on the [releases page](https://github.com/CharmingBlaze/moonbasic/releases), but their programs and docs don't match 2.0.
 
 ## License
 
-**MIT** — see [LICENSE](LICENSE).
-
-<p align="center">
-  <a href="https://github.com/CharmingBlaze/moonbasic/releases/latest">Download</a>
-  ·
-  <a href="docs/THE_MOONBASIC_BOOK.md">The Book</a>
-  ·
-  <a href="https://github.com/CharmingBlaze/moonbasic-compiler">Engine source</a>
-</p>
+[MIT](LICENSE).
