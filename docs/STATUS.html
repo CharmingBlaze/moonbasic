@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="status">Status</h1>
+<p><strong>2.1.0</strong> of this product: one game runtime and IDE on Windows, Linux x86_64, and macOS (Apple silicon with Jolt, Intel with fallback physics), with <code>moon build</code> for each OS, and an SDK, AppImage, Flatpak, and macOS <code>.app</code> from the release workflow. Not Vulkan (a later renderer replaces this one; do not wrap Vulkan on G3N) or a deferred renderer. FBX skin is clusters and limb translation, not the Autodesk SDK. Crowd avoidance samples velocities the way DetourCrowd does; the Recast C API is not linked.</p>
+<p>What is wired and what is not. Classic command names still work; 2026 <code>Set*</code> / <code>Get*</code> aliases are registered on top. For the full engine specification as a checklist, with what is left to build, see <a href="ROADMAP.html">ROADMAP.md</a>.</p>
+<p><strong>OpenGL baseline: 3.3 core.</strong> G3N shaders are <code>#version 330 core</code> (G3N shaman prepends this). Extra GLFW windows hint 3.3. Never require 4.5. Optional 4.x is feature-detected (<code>docs/COMPAT.md</code>, <code>docs/GRAPHICS.md</code>).</p>
+<h2 id="pillars">Pillars</h2>
+<table>
+<thead>
+<tr>
+<th>Pillar</th>
+<th>Status</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Language</td>
+<td>Real</td>
+<td>This dialect: If / While / For / Repeat / Do, Exit, Static, Enum (<code>State.IDLE</code>), <code>$"{expr}"</code>, Const, Dim, Function, Include, Data/Read, Yes/No/Null, degree math, <code>Type</code>/<code>Struct</code> with methods, <code>Import [As]</code>, <code>Namespace</code>, coroutines, <code>@func</code>, <code>As</code>, <code>Math.*</code> / <code>String.*</code> / <code>Input.*</code> / <code>Entity.SetPos</code>. Raylib <code>App</code> / <code>Draw</code> / <code>Render</code> / <code>Model</code> names are not registered</td>
+</tr>
+<tr>
+<td>G3N 3D</td>
+<td>Real</td>
+<td>Window, mesh primitives, lights, cameras, textures, glTF/OBJ/DAE, animation, pick, fog, cubemap skyboxes, weather, 3D particles (<code>SetEmitterShape</code> soft / cube / streak / flake). Lighting guide: <code>docs/LIGHTING.md</code>. Rectangular <code>CreateAreaLight</code> (up to four, no shadows). Shadows: CSM + PCF/PCSS/EVSM/MSM (<code>docs/SHADOWS.md</code>). <code>Graphics3D</code> picks a quality tier from the GPU unless the script sets one. <strong>GL 3.3</strong></td>
+</tr>
+<tr>
+<td>Weather</td>
+<td>Real (sky Partial)</td>
+<td>Rain/snow/fog/storm particles, wetness, height fog, wind sway, lightning bolts. Atmosphere = Bruneton-style LUT + single scatter (<code>docs/WEATHER.md</code>). Not full 4D precompute / 3D clouds</td>
+</tr>
+<tr>
+<td>Terrain</td>
+<td>Real</td>
+<td>Heightmap PNG/JPEG, FBM proc, <strong>CPU generator</strong> (<code>GenerateHeightmap</code> / erosion / PNG), <strong>Terrain-OpenGL</strong> value-noise + <code>mbterrain</code> splat (<code>CreateTerrainGL</code>), chunk stream + CPU LOD (<code>SetTerrainDetail</code> is the CPU step, not GL tess), <code>TerrainFoliage</code> / <code>TerrainTrees</code> / <code>TerrainProps</code>, <code>SetTerrainBlendMap</code>, <code>TerrainHeight</code> / <code>TerrainSlope</code>, one shader cloud sheet, far 3D trees as impostor cards. Runtime <code>SculptTerrain</code> / <code>FlattenTerrain</code> / <code>SmoothTerrain</code> / <code>PaintTerrain</code> update meshes, collision, scatter, and the splat map. <code>docs/TERRAIN.md</code>, <code>docs/PLAY.md</code></td>
+</tr>
+<tr>
+<td>Geo</td>
+<td>Real</td>
+<td>Thin Web Mercator subset (<code>internal/geo</code>): <code>SetGeoOrigin</code>, <code>GeoProject</code> / <code>GeoUnproject</code>, XYZ/TMS tiles, <code>LoadGeoJSON</code>, DEM bounds → existing <code>CreateTerrain</code>. <strong>Not</strong> full flywave/go-geo (PROJ/GEOS/CGO). <code>docs/GEO.md</code></td>
+</tr>
+<tr>
+<td>Water</td>
+<td>Real</td>
+<td>Gerstner (vertex + wind + <code>WaterHeight</code>) and scenic dual-FBO / DuDv / Fresnel / depth tint / texture foam / dual normals; combo <code>ocean</code>. Optional <code>EnableFFT</code> Phillips tile. <code>WaterHeight</code> is the CPU inverse FFT. The water mesh samples a 64×64 half-float texture filled by a two-pass GL 3.3 fragment-shader inverse DFT of the same spectrum; <code>SetFFTStrength</code> scales it. Camera-centered LOD grid. Caustics, wakes, shoreline wetness. Auto Jolt buoyancy + <code>SetWaterFlow</code>. <strong>SSR Partial</strong> (lite planar-FBO march). Not a GPU FFT ocean. <code>docs/WATER.md</code></td>
+</tr>
+<tr>
+<td>Streaming</td>
+<td>Real</td>
+<td><code>SetPlayer</code> follows terrain, water, and props. Near chunks collide. Shift past 4 km. <code>SetWorldBubble(0)</code> leaves it manual.</td>
+</tr>
+<tr>
+<td>GPU particles</td>
+<td>Real</td>
+<td><code>CreateGPUEmitter</code>: transform-feedback step + instanced billboards on GL 3.3, same <code>Emitter*</code> setters, turbulence, ground bounce, world shift. No compute path, soft particles, sorting, or mesh collision. <code>docs/PARTICLES.md</code></td>
+</tr>
+<tr>
+<td>Instancing</td>
+<td>Real</td>
+<td>GPU <code>glDrawElementsInstanced</code> on 3.3 (<code>EnableGPUInstances</code>); CPU-merged mesh fallback. <code>SetInstanceData</code> = <code>SetInstanceTransform</code>. Automatic batching: copies with equal materials share one draw in the scene and shadow passes, with distance detail for shared meshes, and still meshes merge by area (<code>SetAutoBatch</code>, <code>docs/GRAPHICS.md</code>)</td>
+</tr>
+<tr>
+<td>Modern GL</td>
+<td>Partial</td>
+<td><strong>3.3 Real:</strong> UBO, GPU instancing, geometry billboards, caps query. <strong>4.x optional:</strong> compute / SSBO / tess — Real if the driver has them, else return 0 + one skip line. Never crash. <code>docs/GRAPHICS.md</code></td>
+</tr>
+<tr>
+<td>glslang</td>
+<td>Real (validate)</td>
+<td><code>internal/glslang</code> + <code>CompileShader</code> / <code>moon shader</code>. SPIR-V <strong>optional</strong> (<code>glslangValidator</code> on PATH). No Vulkan. Native C++ glslang <strong>not shipped</strong> (<code>-tags glslang</code> reserved)</td>
+</tr>
+<tr>
+<td>Gonum</td>
+<td>Real</td>
+<td><code>internal/mathx</code> for FBM, IBL SH, crowd separation, <code>JobXform</code>. G3N scene graph stays <code>math32</code></td>
+</tr>
+<tr>
+<td>GI probes</td>
+<td>Real</td>
+<td><code>CreateLightProbe</code> / <code>SetProbeGrid</code> drive hemi + ambient. The nearest probe also captures a small cubemap (one face per frame) for PBR. Optional lightmap multiply. No RTX</td>
+</tr>
+<tr>
+<td>Jobs</td>
+<td>Real</td>
+<td>Go worker pool. Workers must not touch GL</td>
+</tr>
+<tr>
+<td>ECS (Flecs)</td>
+<td>Real</td>
+<td>4.1.6. <code>EcsProgress</code> + Go-side <code>Position += Velocity * dt</code>. OOP entity handles still wrap G3N</td>
+</tr>
+<tr>
+<td>Crowd</td>
+<td>Real</td>
+<td>Detour paths + Detour-style adaptive velocity samples + time-to-collision sidestep + yaw. The Recast DetourCrowd C API is not linked</td>
+</tr>
+<tr>
+<td>Editor / stats</td>
+<td>Real</td>
+<td>ImGui overlay commands + <code>examples/editor.mb</code> (FPS, draws, chunks, jobs, transform sliders)</td>
+</tr>
+<tr>
+<td>Ebiten 2D</td>
+<td>Real</td>
+<td><code>Graphics</code> / <code>Graphics2D</code>, images, sprites (sheet anim, flip, tint, layer, pivot, blend modes, parenting), camera objects (zoom, rotation, split screen, smooth follow, dead zone, bounds, shake), layered tilemaps with <code>LoadTiledMap</code>, autotiling, and per-camera culling, 2D lighting (point, cone, sun, occluder shadows), Rect/Oval/Line, font, 2D particles. No 2D skeletal animation or normal-mapped sprites</td>
+</tr>
+<tr>
+<td>Oto audio</td>
+<td>Real</td>
+<td><code>LoadSound</code> / <code>PlaySound</code> / volume / pitch, <code>LoadMusic</code>, <code>EmitSound</code>. No OpenAL</td>
+</tr>
+<tr>
+<td>Physics 2D</td>
+<td>Real</td>
+<td>Chipmunk (<code>jakecoffman/cp</code>) — boxes, circles, polygons, capsules, kinematic bodies, collision layers and masks, sensors, one-way platforms, ray and shape casts, pin / spring / slide joints, <code>CreateCharacter2D</code> platformer controller</td>
+</tr>
+<tr>
+<td>Physics 3D</td>
+<td>Real</td>
+<td>Jolt on Windows / Linux amd64/arm64 / macOS ARM. <strong>Raycast</strong> is Jolt <code>CastRay</code>. Windows extras: native velocity/impulse, joints, CharacterVirtual <strong>with inner body</strong>, vehicles, CCD LinearCast, mesh/heightfield, sensors, buoyancy, Jolt cloth, hull/cylinder/compound, 6DOF grab, explode, layers, debug overlay. Linux amd64/arm64 and macOS ARM use that same native backend (vehicles, soft-body cloth, rotated shapes, joints), linked to the Jolt 5.4 libraries shipped with <code>jolt-go</code>. <code>-tags joltgo</code> keeps the older jolt-go subset. Fallback (<code>-tags nojolt</code>): sphere + box AABB rays/sweeps, Verlet cloth, overlap contacts, cone/hinge software, ray CCD, <strong>integrated quaternion</strong>. <code>PhysicsThreads n</code> rebuilds the Jolt job pool and the Go <code>PhysicsAsync</code> pool.</td>
+</tr>
+<tr>
+<td>Net</td>
+<td>Real</td>
+<td>One hosted room: join, LAN room list, waiting room, shared facts, small JSON, replicated movement. UDP by default. <code>go build -tags enet</code> for reliable delivery. Guide: <code>docs/NETWORK.md</code></td>
+</tr>
+<tr>
+<td>JSON</td>
+<td>Real</td>
+<td>JSON + YAML + MessagePack. <strong>No FlatBuffers</strong></td>
+</tr>
+<tr>
+<td>Detour + A*</td>
+<td>Real</td>
+<td>Mesh-triangle bake + grid A* + slope filter + crowd helper</td>
+</tr>
+<tr>
+<td>ImGui</td>
+<td>Real</td>
+<td><code>cimgui-go</code> v1.6.0 on the G3N GLFW + OpenGL 3.3 window (panels, menus, tabs, trees, sliders, color, combo). G3N's own widgets stay <code>CreateButton</code> / <code>CreatePanel</code></td>
+</tr>
+<tr>
+<td>G3N widgets</td>
+<td>Real</td>
+<td><code>CreatePanel</code> / <code>CreateButton</code> / <code>CreateSlider</code> / <code>SetOnClick</code> (scene-graph UI; names do not clash with <code>Gui*</code>)</td>
+</tr>
+<tr>
+<td>GLFW window / input</td>
+<td>Real</td>
+<td>Primary + extra shared-context windows</td>
+</tr>
+<tr>
+<td>PBR</td>
+<td>Real</td>
+<td>Opt-in metallic-roughness on <code>mbphysical</code> (GLSL 330). Shading modes: PBR, <code>SetUnlit</code>, <code>SetToon</code>; Blitz <code>EntityFX</code> flags 1/8/16. Shadows × direct only. IBL: analytic hemi + UE4 EnvBRDF split-sum + prefiltered sky cubemap (<code>textureLod</code>) + optional 2D <code>SetEnvMap</code>. <code>docs/PBR.md</code></td>
+</tr>
+<tr>
+<td>Assets</td>
+<td>Real</td>
+<td><code>LoadMesh</code>: <code>.glb</code> / <code>.gltf</code> / <code>.obj</code> / <code>.dae</code> / <code>.fbx</code> (mesh triangles) / <code>.stl</code> / <code>.ply</code>. Textures: PNG/JPEG/BMP/TGA/WebP plus DDS and KTX/KTX2 <strong>S3TC</strong> uploaded compressed. <code>OptimizeMesh</code> uses the Go <code>meshoptim</code> package (Forsyth vertex cache, overdraw, vertex fetch). <code>SimplifyMesh</code> uses quadric error. KTX2 Zstd and ZLIB supercompression inflate to BC1–BC3. <strong>No</strong> BasisLZ transcoder or the meshoptimizer C++ library</td>
+</tr>
+<tr>
+<td>PostFX</td>
+<td>Real</td>
+<td>GL 3.3 FBO blit: tonemap, exposure, half-res bloom chain, FXAA, color grade, 3D LUT (<code>SetLUT</code>: presets, <code>.cube</code>, PNG), depth-edge outlines (<code>SetOutline</code>), grain, vignette, chromatic aberration, sharpen. Not deferred MRT</td>
+</tr>
+<tr>
+<td>Shader programs</td>
+<td>Real</td>
+<td><code>CreateShader</code> / <code>LoadShader</code> / <code>SetShaderUniform</code> — GLSL 330 + PBR nodes. Not an Unreal graph</td>
+</tr>
+<tr>
+<td>Input</td>
+<td>Real</td>
+<td>Keys, <code>KeyHit</code>, mouse, <code>MouseLook</code>, gamepad + deadzone</td>
+</tr>
+<tr>
+<td>Serialization</td>
+<td>Real</td>
+<td>JSON/YAML/MessagePack. <code>SaveScene</code> writes <code>kind</code>/<code>src</code>/parent/transform/tint/<code>visible</code>; lights dump as <code>kind: light</code>; cameras dump <code>fov</code>/<code>near</code>/<code>far</code>. <code>SceneLoad</code> rebuilds primitives, remeshes, lights, and cameras. Old dumps without <code>kind</code> still become cubes. <code>.mb</code> <code>LoadScene</code> still works</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-14-systems-honest">The 14 systems (honest)</h2>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>Status</th>
+<th>Leftover Partial</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 World streaming</td>
+<td>Real</td>
+<td><code>SetPlayer</code> bubble. <code>SetWorldBubble(0)</code> is the manual path</td>
+</tr>
+<tr>
+<td>2 ECS (Flecs)</td>
+<td>Real</td>
+<td>G3N entities are a separate world</td>
+</tr>
+<tr>
+<td>3 Animation</td>
+<td>Real</td>
+<td>Clips, blend trees, crossfades, layers, <code>SetBoneMask</code>, <code>SetRootMotion</code>, bone get/set and <code>BoneLookAt</code>, <code>AnimEvent</code>, <code>AnimRecord</code>, <code>AnimRetarget</code>, morph weights, ASCII and binary FBX translation curves, <code>ExportAnimClip</code>. Binary curves follow limb order, not FBX connections. No facial rig</td>
+</tr>
+<tr>
+<td>4 Input</td>
+<td>Real</td>
+<td>—</td>
+</tr>
+<tr>
+<td>5 Physics extensions</td>
+<td>Real</td>
+<td>Sleep/wake, 3D joints (incl. fixed/cone/swing-twist), 6DOF <code>Grab</code> at hit/anchor, compound collider, CharacterVirtual + inner body, vehicles, <code>SetCCD</code> LinearCast, Chipmunk 2D joints, collision layers, debug overlay. Linux amd64/arm64 and macOS ARM run the same native constraints, grab, cloth, and vehicles. Fallback integrates software rotation. <code>-tags joltgo</code> is the older subset.</td>
+</tr>
+<tr>
+<td>6 Navigation + AI</td>
+<td>Real</td>
+<td>Detour bake, area costs, off-mesh links, grid A*, crowd samples, behavior trees, GOAP, FSM transitions, utility scores, steering, flocking, vision cones, <code>CreateAI</code> waypoints. <code>CanSee</code> tests entity radii, not triangles. The DetourCrowd C API is not linked</td>
+</tr>
+<tr>
+<td>7 Material / shader graph</td>
+<td>Partial</td>
+<td>PBR (with unlit and toon modes) + Phong + <code>CreateShader</code> Real. No node graph</td>
+</tr>
+<tr>
+<td>8 Post-processing</td>
+<td>Real</td>
+<td>Half-res bloom chain, tonemap, FXAA, LUT grading, outlines, grain, vignette, chromatic aberration, sharpen. Not deferred</td>
+</tr>
+<tr>
+<td>9 Sky / atmosphere</td>
+<td>Real</td>
+<td>Cubemap + preset + analytic dome + noise cloud sheet + Bruneton-style 2D LUT / single scatter. Not full 4D inscatter</td>
+</tr>
+<tr>
+<td>10 Audio (Oto)</td>
+<td>Real</td>
+<td>Pause/resume, pan, fade, seek, buses, master volume, slapback echo. Streams do not seek or echo. No room reverb</td>
+</tr>
+<tr>
+<td>11 Editor tools</td>
+<td>Real</td>
+<td>ImGui (theme, scale, wrap, columns, <code>GuiHBox</code>, <code>GuiRich</code>, nav) + G3N widgets (<code>SetWidgetAnchor</code>, <code>TweenWidget</code>) + function profiler, asset sizes, <code>StatsVRAMMB</code>, IDE Profiler sidebar</td>
+</tr>
+<tr>
+<td>12 Networking</td>
+<td>Real</td>
+<td>Hosted room plus a raw socket API. UDP by default; ENet with <code>-tags enet</code>. LAN discovery only. See <code>docs/NETWORK.md</code></td>
+</tr>
+<tr>
+<td>13 Asset pipeline</td>
+<td>Real</td>
+<td>glTF/GLB/OBJ/DAE/FBX/STL/PLY mesh and skin clusters, ASCII and binary FBX translation curves, <code>ExportAnimClip</code> + PNG/JPEG/BMP/TGA/WebP + WAV/OGG/MP3/FLAC (music streamed) + DDS/KTX S3TC + KTX2 Zstd/ZLIB + <code>OptimizeMesh</code> + <code>SimplifyMesh</code> + <code>moon build</code>. No BasisLZ or meshoptimizer C++</td>
+</tr>
+<tr>
+<td>14 Serialization</td>
+<td>Real</td>
+<td>JSON/YAML/msgpack + tagged scene dump + <code>ExportGLTF</code> for every mesh under the entity. Not skin, materials, or a full scene graph</td>
+</tr>
+</tbody>
+</table>
+<h2 id="not-in-this-product">Not in this product</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenGL 4.5 as a minimum</td>
+<td>Never. Context is 3.3. Compute/SSBO/tess are optional</td>
+</tr>
+<tr>
+<td>FFT ocean</td>
+<td><code>EnableFFT</code>: CPU inverse FFT for <code>WaterHeight</code>, GPU fragment-shader inverse DFT into the displacement texture. Not a compute-shader ocean</td>
+</tr>
+<tr>
+<td>True SSR / deferred MRT</td>
+<td>Not on G3N</td>
+</tr>
+<tr>
+<td>Vulkan / bgfx / wgpu</td>
+<td>Not wrapped. Stay on OpenGL 3.3 until the renderer is replaced</td>
+</tr>
+<tr>
+<td>FlatBuffers</td>
+<td>Not wrapped</td>
+</tr>
+<tr>
+<td>Full FBX SDK (cameras, clips)</td>
+<td><code>LoadMesh</code> reads triangles, normals, UVs, and skin clusters. Clips are not read. Export a clip to glTF</td>
+</tr>
+<tr>
+<td>GOAP</td>
+<td><code>CreatePlanner</code>, <code>AddPlanAction</code>, <code>Plan</code>. Not a utility-AI library</td>
+</tr>
+<tr>
+<td>OpenAL</td>
+<td>Replaced by Oto</td>
+</tr>
+<tr>
+<td>DetourCrowd C API</td>
+<td>go-detour does not ship it. Crowd ticks use a Go adaptive sampler with the same shape as DetourCrowd</td>
+</tr>
+<tr>
+<td>flywave/go-geo (full)</td>
+<td>PROJ + GEOS CGO; we keep a pure-Go subset (<code>docs/GEO.md</code>)</td>
+</tr>
+<tr>
+<td>Raylib command registry</td>
+<td><code>App.Open</code>, <code>Draw.Text</code>, <code>Render.*</code>, <code>Model.*</code>, and the rest of that checklist. This runtime keeps G3N, Ebiten, and its own command names</td>
+</tr>
+</tbody>
+</table>
+<h2 id="build">Build</h2>
+<p><code>go build ./cmd/moon</code> needs CGO (ImGui + Flecs + G3N/GLFW + Jolt on native targets). Language tests do not.</p>
+<pre><code class="language-powershell">go test ./internal/...
+go build -o moon.exe ./cmd/moon
+.\moon.exe examples\largeworld.mb
+.\moon.exe examples\water.mb
+.\moon.exe examples\weather.mb
+.\moon.exe examples\terrain.mb
+.\moon.exe examples\outdoor.mb
+.\moon.exe examples\terrain_gl.mb
+.\moon.exe examples\heightmap.mb
+.\moon.exe examples\geo.mb
+.\moon.exe examples\platform64.mb
+</code></pre>
+<p>Audio is Oto v3. Portable folders: <a href="RELEASE.html">RELEASE.md</a>. On Windows, <code>moon build</code> copies <code>libc++.dll</code> and <code>libunwind.dll</code>. Jolt on Windows is static from <code>third_party/jolt/windows_amd64</code>. <code>go build -tags nojolt</code> → software 3D (<code>PhysicsBackend$()</code> = <code>fallback</code>). Cross-OS <code>moon build -os</code> needs a CGO toolchain for that OS; it no longer copies the host binary on failure.</p>
+</main>
+</body>
+</html>

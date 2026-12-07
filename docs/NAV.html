@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="docs">Docs</h1>
+<p>Topic pages for script authors. Command lists stay in <a href="COMMANDS.html">COMMANDS.md</a>. Language: <a href="LANGUAGE.html">LANGUAGE.md</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="PHYSICS.html">PHYSICS.md</a></td>
+<td>Bodies, joints, forces, CharacterVirtual, contacts, first <code>Flip</code> / Escape</td>
+</tr>
+<tr>
+<td><a href="VEHICLES.html">VEHICLES.md</a></td>
+<td>Landed controllers. <strong><code>CreatePlane</code> = mesh</strong>; aircraft is <code>CreatePlaneController</code></td>
+</tr>
+<tr>
+<td><a href="NETWORK.html">NETWORK.md</a></td>
+<td>Host a room, find it on the LAN, wait, then play</td>
+</tr>
+<tr>
+<td><a href="SHADOWS.html">SHADOWS.md</a></td>
+<td>CSM, quality 0–3 (grid PCF / PCSS / EVSM / MSM)</td>
+</tr>
+<tr>
+<td><a href="WATER.html">WATER.md</a></td>
+<td>Gerstner + scenic water, <code>WaterHeight</code>, buoys</td>
+</tr>
+<tr>
+<td><a href="WEATHER.html">WEATHER.md</a></td>
+<td>Rain / snow / fog / storm</td>
+</tr>
+<tr>
+<td><a href="TERRAIN.html">TERRAIN.md</a></td>
+<td>Heightmaps, splat, chunks</td>
+</tr>
+<tr>
+<td><a href="PBR.html">PBR.md</a></td>
+<td>Metallic-roughness</td>
+</tr>
+<tr>
+<td><a href="GRAPHICS.html">GRAPHICS.md</a> / <a href="COMPAT.html">COMPAT.md</a></td>
+<td>OpenGL 3.3</td>
+</tr>
+<tr>
+<td><a href="POSTFX.html">POSTFX.md</a> / <a href="SHADERS.html">SHADERS.md</a></td>
+<td>Blit stack / GLSL 330</td>
+</tr>
+<tr>
+<td><a href="GEO.html">GEO.md</a> / <a href="STREAM.html">STREAM.md</a> / <a href="ECS.html">ECS.md</a></td>
+<td>Map, chunks, Flecs</td>
+</tr>
+<tr>
+<td><a href="ASSETS.html">ASSETS.md</a> / <a href="ARCHITECTURE.html">ARCHITECTURE.md</a></td>
+<td>Pack / Flip loop</td>
+</tr>
+<tr>
+<td><a href="STATUS.html">STATUS.md</a></td>
+<td>Honest feature table</td>
+</tr>
+<tr>
+<td><a href="ANIMATION.html">ANIMATION.md</a></td>
+<td>Clips, blends, root motion, masks, bones</td>
+</tr>
+<tr>
+<td><a href="UI.html">UI.md</a></td>
+<td>ImGui, G3N widgets, profiler</td>
+</tr>
+<tr>
+<td><a href="AUDIO.html">AUDIO.md</a></td>
+<td>Clips, streams, buses, echo</td>
+</tr>
+<tr>
+<td><a href="PARTICLES.html">PARTICLES.md</a></td>
+<td>CPU and GPU emitters</td>
+</tr>
+<tr>
+<td><a href="RELEASE.html">RELEASE.md</a></td>
+<td>Portable <code>moon build</code>, natives, 1.0 version</td>
+</tr>
+</tbody>
+</table>
+<p>Pathfinding (this file) is below.</p>
+<h1 id="pathfinding">Pathfinding</h1>
+<p>Detour and grid A* for paths. Behavior trees (<code>CreateBehavior</code>) and the GOAP planner (<code>CreatePlanner</code>) decide what to do. Steering, vision, and <code>CreateAI</code> move an entity once the decision is made.</p>
+<h2 id="3d-detour-githubcomarlgo-detour-v013">3D — Detour (<code>github.com/arl/go-detour</code> v0.1.3)</h2>
+<p><code>CreateNavMesh(mesh)</code> bakes <strong>walkable triangles</strong> from that entity’s G3N mesh (world-space <code>ReadFaces</code>). Collision / loaded meshes use the same path. If the entity has no triangles, the world <strong>AABB top</strong> is the fallback floor. <code>AddNavObstacle(entity)</code> subtracts that entity’s mesh triangles, or its AABB box if it has none. <code>BakeNavMesh</code> writes a temporary OBJ and runs Recast <code>solomesh.Build()</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateNavMesh(mesh)</code></td>
+<td>Nav handle</td>
+</tr>
+<tr>
+<td><code>AddNavObstacle(entity)</code></td>
+<td>Mesh or box obstacle</td>
+</tr>
+<tr>
+<td><code>BakeNavMesh([nav])</code></td>
+<td>Build the mesh</td>
+</tr>
+<tr>
+<td><code>CreateAgent(entity)</code></td>
+<td>Agent uses the current nav</td>
+</tr>
+<tr>
+<td><code>SetAgentSpeed</code> / <code>SetAgentRadius</code></td>
+<td>Motion</td>
+</tr>
+<tr>
+<td><code>SetAgentDestination e, x, y, z</code></td>
+<td>Straight path on the baked mesh</td>
+</tr>
+<tr>
+<td><code>GetAgentPathPointX/Y/Z(e, i)</code></td>
+<td>Path point</td>
+</tr>
+<tr>
+<td><code>AgentCountPath(e)</code></td>
+<td>Point count</td>
+</tr>
+<tr>
+<td><code>AgentStop e</code></td>
+<td>Stop following</td>
+</tr>
+<tr>
+<td><code>UpdateNav</code></td>
+<td>Step agents. Also runs once per <code>Flip</code> / <code>UpdateWorld</code></td>
+</tr>
+<tr>
+<td><code>SetNavMaxSlope(deg)</code> / <code>GetNavMaxSlope()</code></td>
+<td>Skip faces steeper than <code>deg</code> when baking (terrain + mesh). Unset getter reports 45 without writing.</td>
+</tr>
+<tr>
+<td><code>BakeTerrainNav([terrain])</code></td>
+<td>Bake from <strong>loaded chunk triangles</strong>, not AABBs</td>
+</tr>
+</tbody>
+</table>
+<h2 id="crowd-orca-no-detourcrowd">Crowd (ORCA, no DetourCrowd)</h2>
+<p><code>go-detour</code> v0.1.3 does not ship DetourCrowd. <code>CreateCrowd</code> / <code>CrowdAddAgent</code> / <code>CrowdSetDestination</code> / <code>CrowdSetAgentDestination</code> / <code>CrowdUpdate</code> / <code>SetCrowdRadius</code> / <code>GetCrowdRadius</code> run Detour paths, a Detour-style adaptive velocity sample, a time-to-collision sidestep, and yaw toward travel. The Recast C API is not linked. Crowd members are skipped by <code>UpdateNav</code> so they are not stepped twice. <code>SetNavMaxSlope(deg)</code> drops steep triangles when writing the bake OBJ (G3N Y-up). Hierarchical: coarse grid A* is still available via <code>CreateGrid</code>.</p>
+<h2 id="behavior-trees">Behavior trees</h2>
+<p><code>CreateBehavior()</code> returns a tree. <code>BTSequence</code>, <code>BTSelector</code>, and <code>BTParallel</code> are composite nodes. <code>BTCondition(tree, fn$)</code> succeeds when <code>Function fn(entity)</code> returns nonzero. <code>BTAction(tree, fn$)</code> treats <code>0</code> as success, a positive number as still running, and a negative number as failure. <code>BTAdd(tree, parent, child)</code> links them. <code>SetBehavior(entity, tree, root)</code> ticks that root every frame. <code>ClearBehavior(entity)</code> stops that entity. The leaf is called with the entity id. Do not <code>Flip</code> inside a leaf. <code>examples/largeworld.mb</code> uses one tree for eight named people.</p>
+<p>See <code>examples/nav.mb</code>, <code>examples/crowd.mb</code>, <code>examples/ecs_crowd.mb</code>.</p>
+<h2 id="regions-and-links">Regions and links</h2>
+<p><code>SetNavCost nav, area, cost</code> changes how expensive an area is to cross. A cost below 1 is raised to 1, because a modifier under 1 breaks Detour's A*. <code>GetNavCost</code> reads it back and returns 1 when that area was never set.</p>
+<p><code>AddNavLink nav, ax, ay, az, bx, by, bz</code> is an off-mesh connection. When a path passes near one end (within 1.5 units), the other end is inserted. Links are stitched after the path is found, including the straight line returned when the mesh is not baked yet.</p>
+<h2 id="seeing-hearing-steering">Seeing, hearing, steering</h2>
+<p>These commands move ordinary entities. They do not require a navmesh.</p>
+<p><code>SetVision ent, range, degrees</code> is a yaw cone. Yaw 0 looks down +Z. <code>CanSee(from, target)</code> is true when the target is inside that range and cone, and no other entity's radius sits on the segment between them. It does not test triangles. <code>LinePick</code> does.</p>
+<p><code>SetHearing ent, radius</code> and <code>CanHear(from, target, loudness)</code> use horizontal distance. The reach is <code>radius * loudness</code>.</p>
+<pre><code class="language-basic">SetVision guard, 18, 70
+SetHearing guard, 12
+If CanSee(guard, player) Then
+    SteerSeek guard, EntityX(player), EntityY(player), EntityZ(player), 4
+EndIf
+</code></pre>
+<p><code>SteerSeek</code>, <code>SteerFlee</code>, <code>SteerArrive</code>, <code>SteerWander</code>, and <code>SteerAvoid</code> step the entity by <code>speed * DeltaTime</code>. Arrive slows inside its slow radius. Wander turns a little each call. Avoid pushes away from other entities inside <code>reach</code>.</p>
+<p><code>SetFlock ent, group</code> puts the entity in a group. <code>FlockUpdate group, reach, separate, align, cohere</code> steers every member of that group: apart inside <code>reach</code>, toward the average heading, and toward the average position. The three weights default to 1, 0.4, and 0.3. <code>reach</code> defaults to 6.</p>
+<p><code>AIDebug ent</code> draws the vision heading and both edges of the cone for a tenth of a second.</p>
+<h2 id="a-small-agent">A small agent</h2>
+<p><code>CreateAI([entity])</code> returns an agent id. With no entity, it creates an empty node. <code>AIState ai [, name$]</code> gets or sets a name such as <code>"patrol"</code>. <code>AIAddWaypoint ai, x, y, z</code> appends a point. <code>AIUpdate ai [, speed]</code> seeks the current point and advances when it is within 0.4. <code>AIDetectTarget(ai, entity)</code> is <code>CanSee</code> from the agent's entity.</p>
+<p>This is a waypoint follower with a vision check. Behavior trees and the GOAP planner are still the tools for decisions.</p>
+<h2 id="decisions-in-the-language">Decisions in the language</h2>
+<p><code>CreateStateMachine</code>, <code>AddState</code>, <code>GoState</code>, <code>UpdateState</code>, and <code>StateName</code> live in the interpreter, so they run with no window. <code>AddTransition sm, from$, to$, func$</code> runs before the state's function. A nonzero condition switches state. <code>from$</code> of <code>*</code> matches any state.</p>
+<p><code>CreateUtility()</code> is a separate id on the same table. <code>UtilityConsider u, name$, score</code> stores a score. <code>UtilityChoose(u)</code> returns the name with the highest score and makes that the current name. Do not <code>UpdateState</code> a utility id. The scores are not functions. You pass the number.</p>
+<pre><code class="language-basic">u = CreateUtility()
+UtilityConsider u, &quot;idle&quot;, 1
+UtilityConsider u, &quot;attack&quot;, fear * 4
+Print UtilityChoose(u)
+</code></pre>
+<h2 id="grid-a-githubcomquasilytepathing">Grid A* (<code>github.com/quasilyte/pathing</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateGrid(w, h)</code></td>
+<td>Cell grid</td>
+</tr>
+<tr>
+<td><code>SetGridWalkable grid, x, y, on</code></td>
+<td><code>on</code> 0 = blocked</td>
+</tr>
+<tr>
+<td><code>FindPath(grid, x1, y1, x2, y2)</code></td>
+<td>Path handle</td>
+</tr>
+<tr>
+<td><code>PathLength(p)</code></td>
+<td>Steps including start</td>
+</tr>
+<tr>
+<td><code>PathX(p, i)</code> / <code>PathY(p, i)</code></td>
+<td>Cell</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

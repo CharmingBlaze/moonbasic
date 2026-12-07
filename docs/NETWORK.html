@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="network">Network</h1>
+<p>One player hosts. Friends join that game. Everything below is that one room.</p>
+<p>Call <code>NetUpdate</code> once each frame so messages, the lobby, and movement stay current.</p>
+<p>The game port is <strong>27015</strong>. The normal build is UDP. <code>go build -tags enet</code> uses ENet, which keeps packets that UDP might drop. <code>NetBackend$()</code> is <code>"udp"</code> or <code>"enet"</code>.</p>
+<p>Examples: <code>examples/net_lobby.mb</code>, <code>examples/net_echo.mb</code>.</p>
+<h2 id="host">Host</h2>
+<pre><code class="language-basic">SetNetPlayerName(&quot;Ada&quot;)
+If Not Net.Host() Then
+    Print(&quot;Could not open the room&quot;)
+    End
+EndIf
+SetNetRoom(&quot;harbor&quot;)
+</code></pre>
+<p><code>Net.Host()</code> returns 1. It listens on 27015 and announces the room on the local network. <code>SetNetPlayerName</code> and <code>SetNetRoom</code> before or just after <code>HostGame</code> set the name friends will see.</p>
+<p><code>Net.Host(1973)</code> uses another game port. <code>NetClose</code> shuts the room and stops the announcement. <code>NetClose peer</code> or <code>NetDisconnect peer</code> drops one player.</p>
+<h2 id="find-a-game-and-join">Find a game and join</h2>
+<p>On the same network, <code>FindGames$()</code> listens for about 800 milliseconds and returns one line per room:</p>
+<pre><code class="language-text">192.168.1.20|27015|harbor|Ada
+</code></pre>
+<p>That is <code>ip|port|room|name</code>. An empty string means nobody is hosting nearby. <code>Net.Find(2000)</code> waits longer. The longest wait is 5 seconds.</p>
+<pre><code class="language-basic">list$ = Net.Find()
+Print(list$)
+Net.Join(&quot;192.168.1.20&quot;, 27015)
+</code></pre>
+<p><code>Net.Join("192.168.1.20")</code> uses port 27015. Call <code>SetNetPlayerName("Bo")</code> before joining.</p>
+<p><code>FindGames$</code> only hears rooms on the local network. A friend on another network needs the host's IP and an open game port.</p>
+<h2 id="waiting-room">Waiting room</h2>
+<pre><code class="language-basic">NetReady(1)
+
+While Not NetStarted()
+    NetUpdate()
+    Print(NetLobby())
+    If NetAllReady() Then StartGame()
+Wend
+</code></pre>
+<p><code>NetLobby$()</code> looks like this:</p>
+<pre><code class="language-text">room harbor
+started 0
+0 Ada 1
+1 Bo 0
+</code></pre>
+<p>The first line is the room name. <code>started</code> is 1 after the match begins. Each player line is <code>id name ready</code>. The host's id is 0.</p>
+<p><code>NetReady(1)</code> marks this player ready. <code>NetAllReady()</code> is 1 when every joined player is ready. Only the host should call <code>StartGame()</code>. It returns 1 on the host and 0 on a client. Everyone else sees <code>NetStarted()</code> become 1.</p>
+<p>A host with no friends yet is all-ready as soon as they call <code>NetReady(1)</code>.</p>
+<h2 id="chat">Chat</h2>
+<pre><code class="language-basic">Net.Say(&quot;hello&quot;)
+
+While 1
+    NetUpdate()
+    If NetRecv() And NetEvent() = NET_RECEIVE Then
+        Print(NetPlayerName(NetPeer()) + &quot;: &quot; + NetMsg())
+    EndIf
+    Flip
+Wend
+</code></pre>
+<p><code>NetSay</code> reaches the room. The host sends it to every player. A client sends it to the host. <code>NetRecv()</code> returns 1 when a chat line is waiting, then <code>NetMsg$()</code> is the text and <code>NetPeer()</code> is who sent it. <code>NetEvent()</code> is 1 for connect, 2 for disconnect, and 3 for a message.</p>
+<h2 id="score-map-and-other-short-facts">Score, map, and other short facts</h2>
+<pre><code class="language-basic">SetNetInfo(&quot;map&quot;, &quot;harbor&quot;)
+SetNetInfo(&quot;score&quot;, &quot;3&quot;)
+Print(NetInfo(&quot;map&quot;))
+</code></pre>
+<p>The host keeps these values and sends them to players who join. A client's <code>SetNetInfo</code> goes to the host, then out to the room. Keys are short names such as <code>map</code> or <code>score</code>. Values are short strings.</p>
+<h2 id="who-is-where">Who is where</h2>
+<p>Create the same entities in the same order on every machine. The first <code>CreateCube</code> is id 1 on every machine, the second is id 2, and so on. Each machine calls <code>NetReplicate</code> only for the entity it moves. The host passes the other players' positions on.</p>
+<pre><code class="language-basic">ada = CreateCube()
+bo = CreateCube()
+hosting = 1
+
+If hosting Then
+    NetReplicate(ada)
+Else
+    NetReplicate(bo)
+EndIf
+
+While 1
+    NetUpdate()
+    RenderWorld()
+    Flip
+Wend
+</code></pre>
+<p>Remote entities glide for 100 milliseconds between updates. <code>SetNetSmooth(0)</code> makes them jump to the latest position. <code>SetNetSmooth(200)</code> glides more slowly.</p>
+<p>This follows poses that arrive. It does not predict a move that has not been sent yet.</p>
+<h2 id="a-json-file">A JSON file</h2>
+<p>Small JSON can be sent as one message. Keep it under about 4KB.</p>
+<pre><code class="language-basic">doc = Json.Load(&quot;level.json&quot;)
+NetSendJSON(JSON$(doc))
+
+raw$ = NetRecvJSON()
+If raw$ &lt;&gt; &quot;&quot; Then
+    got = Json.Parse(raw$)
+    Json.Save(got, &quot;level.json&quot;)
+EndIf
+</code></pre>
+<p><code>NetSendJSON(json$)</code> sends to the whole room. <code>NetSendJSON(json$, peer)</code> sends to one player. <code>NetRecvJSON$()</code> returns the next JSON string, or <code>""</code> when none is waiting.</p>
+<p><code>JSONLoad</code> and <code>JSONSave</code> only touch the local disk. The network commands move the text.</p>
+<h2 id="commands">Commands</h2>
+<p><code>NetHost</code> is <code>HostGame</code>. <code>NetConnect</code> is <code>JoinGame</code>.</p>
+<table>
+<thead>
+<tr>
+<th>What you want</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open the room</td>
+<td><code>Net.Host([port])</code></td>
+</tr>
+<tr>
+<td>List LAN rooms</td>
+<td><code>FindGames$([ms])</code></td>
+</tr>
+<tr>
+<td>Join</td>
+<td><code>Net.Join(ip$ [, port])</code></td>
+</tr>
+<tr>
+<td>Leave, or drop one player</td>
+<td><code>NetClose</code> / <code>NetDisconnect peer</code></td>
+</tr>
+<tr>
+<td>Pump the room</td>
+<td><code>NetUpdate</code></td>
+</tr>
+<tr>
+<td>Your name</td>
+<td><code>SetNetPlayerName s$</code> / <code>NetPlayerName$([peer])</code></td>
+</tr>
+<tr>
+<td>Room name</td>
+<td><code>SetNetRoom s$</code> / <code>NetRoom$()</code></td>
+</tr>
+<tr>
+<td>Who is waiting</td>
+<td><code>NetLobby$()</code></td>
+</tr>
+<tr>
+<td>Ready</td>
+<td><code>NetReady [on]</code> / <code>NetAllReady()</code></td>
+</tr>
+<tr>
+<td>Start</td>
+<td><code>StartGame()</code> / <code>NetStarted()</code></td>
+</tr>
+<tr>
+<td>Your id</td>
+<td><code>NetLocalID()</code></td>
+</tr>
+<tr>
+<td>How many players</td>
+<td><code>NetPeerCount()</code> / <code>NetConnected()</code></td>
+</tr>
+<tr>
+<td>Ping</td>
+<td><code>NetPing [peer]</code> / <code>NetRTT([peer])</code></td>
+</tr>
+<tr>
+<td>Chat</td>
+<td><code>NetSay msg$</code></td>
+</tr>
+<tr>
+<td>Read chat</td>
+<td><code>NetRecv()</code> / <code>NetMsg$()</code> / <code>NetPeer()</code> / <code>NetEvent()</code></td>
+</tr>
+<tr>
+<td>Any short text</td>
+<td><code>NetSend peer, msg$</code> / <code>NetBroadcast msg$</code></td>
+</tr>
+<tr>
+<td>Shared fact</td>
+<td><code>SetNetInfo key$, value$</code> / <code>NetInfo$(key$)</code></td>
+</tr>
+<tr>
+<td>JSON text</td>
+<td><code>NetSendJSON json$ [, peer]</code> / <code>NetRecvJSON$()</code></td>
+</tr>
+<tr>
+<td>Positions</td>
+<td><code>NetReplicate entity [, on]</code> / <code>SetNetSmooth(ms)</code></td>
+</tr>
+<tr>
+<td>Call a function on another machine</td>
+<td><code>NetRegister name$</code> / <code>NetCall name$ [, arg$] [, peer]</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>NetRegister("hit")</code> marks a function. <code>NetCall("hit", "12")</code> runs it there with the text argument and the sender's peer id. With no session, <code>NetCall</code> runs the function locally.</p>
+<p><code>NetSendReliable</code> is the same as <code>NetSend</code> on UDP. ENet is the build that treats the reliable flag as delivery you can count on.</p>
+<h2 id="several-connections">Several connections</h2>
+<p><code>HostGame</code> is the room above. <code>CreateNetworkHost</code> is a lower-level socket. It does not run the lobby, <code>FindGames$</code>, shared facts, or <code>NetReplicate</code>. You send and read raw text yourself. See <code>examples/net_host.mb</code> and <code>examples/net_physics.mb</code>.</p>
+<pre><code class="language-basic">host = CreateNetworkHost(27015, 32)
+ev = PollNetwork(host)
+If ev.Type = NET_RECEIVE Then
+    Print(ev.Data)
+    SendNetworkMessage(ev.PeerID, &quot;ack&quot;, True)
+EndIf
+</code></pre>
+<p><code>PollNetwork</code> returns a struct:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Also called</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Type</code></td>
+<td></td>
+<td><code>NET_NONE</code> 0, <code>NET_CONNECT</code> 1, <code>NET_DISCONNECT</code> 2, <code>NET_RECEIVE</code> 3</td>
+</tr>
+<tr>
+<td><code>PeerID</code></td>
+<td><code>Peer</code></td>
+<td>Who</td>
+</tr>
+<tr>
+<td><code>Data</code></td>
+<td><code>Message</code>, <code>Msg</code></td>
+<td>Text. Empty on connect and disconnect</td>
+</tr>
+<tr>
+<td><code>PeerIP</code></td>
+<td><code>IP</code></td>
+<td>Their address</td>
+</tr>
+</tbody>
+</table>
+<p><code>PollNetwork()</code> with no arguments uses the active host. An idle poll has <code>Type</code> 0. Poll once a frame.</p>
+<p><code>CreateNetworkClient(ip$, port)</code> dials. <code>ConnectHost(host, ip$, port)</code> dials from a host you already opened. <code>CloseNetworkHost host</code> closes it. <code>GetNetworkData$()</code>, <code>GetNetworkPeerID()</code>, and <code>GetNetworkPeerIP$()</code> repeat the last poll.</p>
+<p><code>NET_NONE</code> is 0, <code>NET_CONNECT</code> is 1, <code>NET_DISCONNECT</code> is 2, <code>NET_RECEIVE</code> is 3.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lighting · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="lighting">Lighting</h1>
+<p>Phong is the default on every primitive. PBR is opt-in (<code>docs/PBR.md</code>). Shadows are opt-in (<code>docs/SHADOWS.md</code>). The post stack is opt-in (<code>docs/POSTFX.md</code>).</p>
+<p>Colors are <strong>0–255</strong>, or <strong>0–1 when every channel is ≤ 1</strong>. Angles are <strong>degrees</strong>. Light handles are integers.</p>
+<p>Runnable scene: <code>examples/lights.mb</code>.</p>
+<pre><code class="language-powershell">.\moon.exe examples\lights.mb
+</code></pre>
+<p>Space switches that scene between outdoor daylight and an indoor room.</p>
+<h2 id="what-a-pixel-is">What a pixel is</h2>
+<p>A lit pixel is:</p>
+<ol>
+<li><strong>Ambient</strong> — one scene color (<code>AmbientLight</code>) plus an optional extra tint on that light (<code>SetLightAmbient</code>).</li>
+<li><strong>Diffuse</strong> — light color × material color × how face-on the surface is. A directional light has no distance falloff. A point or spot light fades with <code>LightRange</code>.</li>
+<li><strong>Specular</strong> — a Blinn-Phong highlight. Size is <code>EntityShininess</code>. Color is the material specular times the light specular.</li>
+<li><strong>Emission</strong> — added on top. It is not a light and it does not cast.</li>
+<li><strong>Shadow</strong> — multiplies the direct term only. Ambient, hemisphere fill, and emission stay lit.</li>
+</ol>
+<p><code>EntityColor</code> sets the diffuse color and also the material ambient. If you want a darker ambient than the paint, call <code>EntityAmbient</code> <strong>after</strong> <code>EntityColor</code>.</p>
+<h2 id="1-one-sun-and-one-cube">1. One sun and one cube</h2>
+<pre><code class="language-basic">Graphics3D 640, 480
+cam = CreateCamera()
+PositionEntity cam, 0, 2, -6
+
+sun = CreateLight(1)
+SetLightDirection sun, 50, 30, 0
+SetLightColor sun, 255, 230, 180
+
+cube = CreateCube()
+PositionEntity cube, 0, 0, 5
+EntityColor cube, 230, 226, 218
+EntityAmbient cube, 36, 34, 32
+EntitySpecular cube, 255, 255, 255
+EntityShininess cube, 48
+
+AmbientLight 40, 44, 52
+
+While Not Input.KeyDown(1)
+    RenderWorld
+    Flip
+Wend
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What you get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateLight(1)</code> / <code>CreateDirectionalLight()</code></td>
+<td>Sun. No distance falloff. The first one casts shadows once <code>EnableShadows</code> is on.</td>
+</tr>
+<tr>
+<td><code>CreateLight(2)</code> / <code>CreatePointLight()</code></td>
+<td>Bulb. Bright at the lamp, gone at <code>LightRange</code>.</td>
+</tr>
+<tr>
+<td><code>CreateLight(3)</code> / <code>CreateSpotLight()</code></td>
+<td>Cone. Same falloff as a point, plus an inner and outer angle.</td>
+</tr>
+<tr>
+<td><code>CreateAmbientLight()</code></td>
+<td>Another ambient node. Prefer <code>AmbientLight r, g, b</code> for the scene fill.</td>
+</tr>
+</tbody>
+</table>
+<p><code>SetLightDirection light, pitch, yaw</code> aims a sun or a spot. Positive pitch is above the horizon. <code>SetLightIntensity light, n</code> is a multiplier on the color. <code>SetLightColor</code> / <code>LightColor</code> is the RGB.</p>
+<p><code>EntityShininess mesh, n</code> — if <code>n</code> is <strong>1 or less</strong>, it is a 0–1 weight times 128 (<code>0.5</code> → 64). If <code>n</code> is <strong>greater than 1</strong>, it is the Phong exponent (<code>32</code> soft, <code>64</code> tight, <code>128</code> a small dot).</p>
+<h2 id="2-a-lamp-that-stops-at-a-distance">2. A lamp that stops at a distance</h2>
+<p>Point and spot lights start on a <strong>smooth</strong> window: full brightness at the lamp, zero at the radius. That is what old scenes expect. Shadow maps use the same distance.</p>
+<pre><code class="language-basic">lamp = CreatePointLight()
+PositionEntity lamp, 2, 2, 4
+SetLightColor lamp, 80, 160, 255
+LightRange lamp, 12
+</code></pre>
+<p>Three falloff modes, pick one per lamp:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Call</th>
+<th>Shape</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>smooth</code></td>
+<td><code>SetLightFalloff lamp, "smooth"</code></td>
+<td>Default window. Artist control.</td>
+</tr>
+<tr>
+<td><code>classic</code></td>
+<td><code>SetLightAttenuation lamp, 1, 0.14, 0.07</code></td>
+<td>LearnOpenGL <code>1 / (constant + linear·d + quadratic·d²)</code>. A useful 32-unit lamp is <code>1, 0.14, 0.07</code>. <code>SetLightFalloff lamp, "classic"</code> uses <code>1, 0.09, 0.032</code> if you do not pass your own terms.</td>
+</tr>
+<tr>
+<td><code>physical</code></td>
+<td><code>SetLightFalloff lamp, "physical"</code></td>
+<td>glTF inverse-square, forced to zero at <code>LightRange</code>. Treat <code>SetLightIntensity</code> as candela: about <strong>80–400</strong> for a room lamp. A directional light in this mode is lux, and still has no distance falloff.</td>
+</tr>
+</tbody>
+</table>
+<p><code>SetLightAttenuation light, constant, linear, quadratic [, range]</code> writes the classic polynomial. Passing a range also sets how far the shadow map looks.</p>
+<p>A spot’s cone:</p>
+<pre><code class="language-basic">spot = CreateSpotLight()
+PositionEntity spot, -2, 3, 2
+SetLightDirection spot, -50, 24, 0
+SetLightCone spot, 16, 34
+LightRange spot, 12
+</code></pre>
+<p><code>16</code> is the bright inner angle, <code>34</code> is the outer edge, both in degrees. In <code>physical</code> mode the edge is the glTF squared curve. In <code>smooth</code> and <code>classic</code> it is a smoothstep between those two angles.</p>
+<h2 id="3-materials">3. Materials</h2>
+<pre><code class="language-basic">EntityColor box, 40, 90, 190
+EntitySpecular box, 180, 210, 255
+EntityShininess box, 64
+EntityEmission sign, 40, 20, 4
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EntityColor</code></td>
+<td>Diffuse paint. Also writes material ambient, so follow it with <code>EntityAmbient</code> when those should differ.</td>
+</tr>
+<tr>
+<td><code>EntityAmbient</code></td>
+<td>How much the scene ambient tints this mesh.</td>
+</tr>
+<tr>
+<td><code>EntitySpecular</code></td>
+<td>Highlight color on the mesh.</td>
+</tr>
+<tr>
+<td><code>EntityShininess</code></td>
+<td>Highlight size. See the 0–1 vs exponent rule above.</td>
+</tr>
+<tr>
+<td><code>EntityEmission</code> / <code>EntityEmissive</code></td>
+<td>Color added after lighting. A glow, not a lamp.</td>
+</tr>
+<tr>
+<td><code>EntityTexture</code> / <code>SetDiffuseMap</code></td>
+<td>Diffuse map.</td>
+</tr>
+<tr>
+<td><code>SetSpecularMap mesh, tex</code></td>
+<td>Multiplies the specular color.</td>
+</tr>
+<tr>
+<td><code>SetEmissionMap mesh, tex</code></td>
+<td>If emission color is black, the map is the glow. Otherwise it multiplies that color.</td>
+</tr>
+<tr>
+<td><code>SetEntityNormalMap mesh, tex</code></td>
+<td>Phong normal map. The tangent frame comes from screen derivatives, so the mesh does not need tangents. The green channel is not flipped.</td>
+</tr>
+</tbody>
+</table>
+<p><code>SetNormalMap</code> is the <strong>PBR</strong> command. It turns the mesh onto the metallic-roughness shader. Use <code>SetEntityNormalMap</code> when the mesh should stay Phong.</p>
+<p>Maps are sampled on their own. Do not <code>AddTexture</code> a specular, emission, or normal map onto the diffuse slot.</p>
+<p>Per-light color, on top of the material:</p>
+<pre><code class="language-basic">SetLightSpecular sun, 255, 244, 220
+SetLightAmbient spot, 24, 12, 4
+</code></pre>
+<p>Specular defaults to the light’s own color. Extra ambient defaults to none; <code>AmbientLight</code> is still there. These extra colors apply to the first <strong>8</strong> lights of each kind (directional, point, spot). Lights past that still shine, using the light color and no extra ambient.</p>
+<h2 id="4-several-lights">4. Several lights</h2>
+<p>Every light in the scene is shaded. You do not pick a “main” light except for shadows: the first directional owns the sun shadow map. Point and spot shadows are off until you ask.</p>
+<pre><code class="language-basic">EnableShadows True
+ShadowCascades 2
+SetShadowFilter &quot;pcf&quot;
+
+SetLightShadow sun, True
+SetLightShadow lamp, True
+</code></pre>
+<p><code>SetLightEnabled light, 0</code> turns that lamp off and remembers its intensity. <code>SetLightEnabled light, 1</code> puts the same intensity back. Hiding the node is not enough on its own; this command is the one that drops the brightness to zero.</p>
+<p>Read a light back:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GetLightType(light)</code></td>
+<td><code>0</code> ambient, <code>1</code> directional, <code>2</code> point, <code>3</code> spot</td>
+</tr>
+<tr>
+<td><code>GetLightIntensity(light)</code></td>
+<td>Current multiplier (<code>0</code> while disabled)</td>
+</tr>
+<tr>
+<td><code>GetLightRange(light)</code></td>
+<td><code>LightRange</code>, or the distance implied by the linear term</td>
+</tr>
+<tr>
+<td><code>GetLightRed</code> / <code>GetLightGreen</code> / <code>GetLightBlue</code></td>
+<td>Color channels, 0–255, without the intensity multiplier</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-outdoor-and-indoor-presets">5. Outdoor and indoor presets</h2>
+<p>Create the sun and the practical lamps <strong>first</strong>, then apply a preset. The outdoor preset retints a sun you already made. It only creates a sun when the scene has none.</p>
+<pre><code class="language-basic">sun = CreateDirectionalLight()
+lamp = CreatePointLight()
+LightRange lamp, 8
+SetLightColor lamp, 255, 214, 150
+
+OutdoorLighting()
+</code></pre>
+<p><code>SetLighting "outdoor"</code> and <code>OutdoorLighting</code> are the same call. <code>SetLighting "indoor"</code> and <code>IndoorLighting</code> are the other. <code>GetLighting()</code> is <code>1</code> outdoors, <code>2</code> indoors, <code>0</code> if you have not picked one.</p>
+<p><strong>Outdoor</strong></p>
+<ul>
+<li>Sun color is a warm white. Intensity becomes <code>1.45</code> when the current value is under <code>4</code> (a candela-sized number is left alone).</li>
+<li>Ambient is a dim blue-grey. A sky / ground hemisphere fills the shadows (sky blue, earth brown).</li>
+<li>Linear fog from <code>48</code> to <code>220</code>, clear color a daylight blue.</li>
+<li>Shadow distance <code>240</code>.</li>
+<li>Exposure <code>1.05</code>, the Khronos neutral tonemap, and a small bloom. The preset turns post FX on.</li>
+</ul>
+<p><strong>Indoor</strong></p>
+<ul>
+<li>Each directional light drops to intensity <code>0.28</code> and a warm window color.</li>
+<li>Point and spot lights switch to <code>physical</code> falloff. If a lamp’s intensity is under <code>20</code>, a point becomes <code>110</code> and a spot becomes <code>160</code> (candela). Going back outdoors restores the intensity and the falloff you had.</li>
+<li>Ambient is a dark room. Hemisphere is a dim ceiling and floor. Fog turns off. Clear color is nearly black.</li>
+<li>Shadow distance <code>40</code>.</li>
+<li>Exposure <code>1.45</code> and the same neutral tonemap and bloom. Post FX stays on.</li>
+</ul>
+<p><code>examples/lights.mb</code> toggles these with Space. The classic-attenuation bulb in that scene is restored when you return outdoors; the preset does not force every lamp back to the smooth window.</p>
+<p>These presets turn post FX on with the neutral curve and bloom <code>0.22</code>. <code>SetBloom 0</code> after the preset removes the bloom.</p>
+<h2 id="6-time-of-day">6. Time of day</h2>
+<p><code>SetTimeOfDay hours</code> is the outdoor clock. Hours wrap at 24. <code>GetTimeOfDay()</code> reads the hour back.</p>
+<pre><code class="language-basic">sun = CreateDirectionalLight()
+SetTimeOfDay(15)
+
+hour# = GetTimeOfDay()
+If Input.KeyDown(KEY_LBRACKET) Then hour = hour - 4 * Time.Delta()
+If Input.KeyDown(KEY_RBRACKET) Then hour = hour + 4 * Time.Delta()
+SetTimeOfDay(hour)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Hours</th>
+<th>Look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code>–<code>5.5</code> and <code>19.5</code>–<code>24</code></td>
+<td>Night. Dim sun, dark sky, dark fog.</td>
+</tr>
+<tr>
+<td><code>5.5</code>–<code>8</code> and <code>17</code>–<code>19.5</code></td>
+<td>Sunset.</td>
+</tr>
+<tr>
+<td><code>8</code>–<code>17</code></td>
+<td>Day.</td>
+</tr>
+</tbody>
+</table>
+<p>Every directional light gets a new pitch and yaw. Pitch follows the hour and never drops below <code>8°</code>, so night is a low dim light. The skybox, fog color, and outdoor ambient blend from band to band as the hour moves; the sky repaints on a worker.</p>
+<p><code>SetTimeOfDay</code> and <code>OutdoorLighting</code> both write the sun and the ambient. Use the clock when the hour should move. Use the preset when you want one daylight look or one interior look. Rooms (<code>RoomAmbient</code>, <code>EnterRoom</code>) dim that sun while you are indoors and restore it when you leave; that path is <code>docs/PLAY.md</code>.</p>
+<h2 id="7-color-temperature-and-a-studio-rig">7. Color temperature and a studio rig</h2>
+<p><code>SetLightTemperature light, kelvin</code> writes a black-body RGB and leaves intensity alone. Values clamp to <code>1000</code>–<code>40000</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Kelvin</th>
+<th>Typical source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2000</code></td>
+<td>Candle, very warm</td>
+</tr>
+<tr>
+<td><code>3200</code></td>
+<td>Tungsten practical</td>
+</tr>
+<tr>
+<td><code>5200</code>–<code>5600</code></td>
+<td>Noon sun, key light</td>
+</tr>
+<tr>
+<td><code>6500</code></td>
+<td>Daylight white</td>
+</tr>
+<tr>
+<td><code>7500</code></td>
+<td>Cool fill</td>
+</tr>
+<tr>
+<td><code>11000</code></td>
+<td>Open shade, moonlight</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-basic">SetLightTemperature lamp, 2700
+SetLightIntensity lamp, 140
+</code></pre>
+<p><code>CreateThreePoint()</code> builds three directional lights and returns the <strong>key</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Light</th>
+<th>Aim (pitch, yaw)</th>
+<th>Intensity</th>
+<th>Kelvin</th>
+<th>Shadow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>key (returned)</td>
+<td><code>48</code>, <code>35</code></td>
+<td><code>1.35</code></td>
+<td><code>5200</code></td>
+<td>On, if no sun owns the shadow map yet</td>
+</tr>
+<tr>
+<td>fill</td>
+<td><code>20</code>, <code>-40</code></td>
+<td><code>0.38</code></td>
+<td><code>7500</code></td>
+<td>Off</td>
+</tr>
+<tr>
+<td>rim</td>
+<td><code>28</code>, <code>160</code></td>
+<td><code>0.72</code></td>
+<td><code>6500</code></td>
+<td>Off</td>
+</tr>
+</tbody>
+</table>
+<p>The nodes are named <code>key</code>, <code>fill</code>, and <code>rim</code>.</p>
+<h2 id="8-a-spot-cookie">8. A spot cookie</h2>
+<p>A cookie (gobo) is a texture projected by a spot. The <strong>red</strong> channel is the mask. Only the first <strong>two</strong> spots in the scene get one.</p>
+<pre><code class="language-basic">gobo = LoadTexture(&quot;assets/gobo.png&quot;)
+SetLightCookie spot, gobo
+</code></pre>
+<p>The mask is only drawn inside the outer cone. Spots after the second ignore <code>SetLightCookie</code>.</p>
+<h3 id="beams-in-the-air">Beams in the air</h3>
+<p><code>LightBeam light, strength</code> shows a spot or point light's light in the air, as in fog, dust or smoke: a cone under a street lamp, a searchlight over the trees. With <code>SetLightShadow light, True</code>, what stands in the light cuts the beam into shafts. 1 is a light haze; 4 to 6 suits a bright searchlight on a dark night. The four lights nearest the camera with a beam draw, and none on the low tier. Aim a spot with <code>SetLightDirection</code>. See <code>examples/lamp_beams.mb</code>.</p>
+<pre><code class="language-basic">SetLightShadow search, True
+LightBeam search, 6
+LightBeam lamp, 1
+</code></pre>
+<h3 id="area-lights">Area lights</h3>
+<p>A soft box, a window, a strip light, or a screen is a rectangle, not a point. <code>CreateAreaLight</code> makes one. It is an entity, so position, turn, parent, and aim it like any other: it shines along its −Z, the way <code>PointEntity</code> points it.</p>
+<pre><code class="language-basic">box = CreateAreaLight(2, 1.2)              ; 2 m wide, 1.2 m tall
+PositionEntity box, -3, 2.8, -0.5
+PointEntity box, hero
+SetAreaLight(box, 255, 214, 170, 6)        ; warm, intensity 6
+SetAreaLightRange(box, 12)                 ; optional smooth cut-off
+</code></pre>
+<p>Bigger lights give softer, wider highlights and gentler falloff. The four lights nearest the camera are used. They cast no shadows, and they light PBR and default lit meshes, not terrain or water. See <code>examples/area_lights.mb</code>.</p>
+<h2 id="9-showing-the-picture">9. Showing the picture</h2>
+<p>The shaders write linear-ish color. Two ways to put that on the screen:</p>
+<p><strong>Post FX on</strong> — this is the one to use with PBR and with the outdoor / indoor presets.</p>
+<pre><code class="language-basic">EnablePostFX True
+SetExposure 1.1
+SetTonemap &quot;neutral&quot;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th><code>SetTonemap</code></th>
+<th>Curve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"reinhard"</code></td>
+<td>Default. <code>c / (c + 1)</code>.</td>
+</tr>
+<tr>
+<td><code>"neutral"</code></td>
+<td>Khronos PBR Neutral. Highlights compress and desaturate a little.</td>
+</tr>
+<tr>
+<td><code>"aces"</code></td>
+<td>Fitted ACES film curve.</td>
+</tr>
+<tr>
+<td><code>"hill"</code></td>
+<td>ACES in its own color space. Bright colors bend toward white.</td>
+</tr>
+<tr>
+<td><code>"agx"</code></td>
+<td>Gentlest highlights, and flatter. Pair with <code>SetColorGrade</code>.</td>
+</tr>
+<tr>
+<td><code>"none"</code> / <code>"clamp"</code></td>
+<td>Exposure only, then a hard clamp.</td>
+</tr>
+</tbody>
+</table>
+<p><code>SetExposure</code> is a multiplier before that curve. Bloom, FXAA, and grade are in <code>docs/POSTFX.md</code>.</p>
+<p><strong>Post FX off</strong> — Phong only:</p>
+<pre><code class="language-basic">SetGammaCorrection 1
+</code></pre>
+<p>That applies a 2.2 gamma encode after the in-shader highlight compress. Leave it off when <code>EnablePostFX</code> is on, and leave it off on a PBR scene (that shader already encodes).</p>
+<h2 id="10-where-the-other-lighting-lives">10. Where the other lighting lives</h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Doc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Metallic-roughness, <code>SetNormalMap</code>, IBL</td>
+<td><code>docs/PBR.md</code></td>
+</tr>
+<tr>
+<td>Cascades, PCF / PCSS, per-light shadow maps</td>
+<td><code>docs/SHADOWS.md</code></td>
+</tr>
+<tr>
+<td>Exposure, bloom, FXAA</td>
+<td><code>docs/POSTFX.md</code></td>
+</tr>
+<tr>
+<td>Sky, fog bands, rooms, <code>RoomAmbient</code></td>
+<td><code>docs/PLAY.md</code></td>
+</tr>
+<tr>
+<td>Hemisphere probes and lightmaps</td>
+<td><code>docs/COMMANDS.md</code> (Light probes)</td>
+</tr>
+</tbody>
+</table>
+<p>Probe grids replace the outdoor / indoor hemisphere while any probe exists. With no probes, <code>OutdoorLighting</code> and <code>IndoorLighting</code> keep their sky and ground colors.</p>
+</main>
+</body>
+</html>

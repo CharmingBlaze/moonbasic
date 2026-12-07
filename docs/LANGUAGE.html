@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Language · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="language">Language</h1>
+<p>moonBASIC here is this runtime's dialect. It keeps the everyday BASIC forms and this engine's commands (<code>Graphics3D</code>, <code>CreateCube</code>, <code>HostGame</code>). A walk through a whole program and the engine is <a href="GUIDE.html">GUIDE.md</a>. Raylib command names (<code>App.Open</code>, <code>Draw.Text</code>, <code>Render.*</code>, <code>Model.*</code>) are not registered.</p>
+<p>Names are case-insensitive. A newline or a colon starts the next statement. <code>End</code> stops the program.</p>
+<p>Type suffixes are optional. The forms are <code>Local</code> / <code>Global</code> / <code>Static</code>, <code>Type</code> records, <code>If</code> / <code>Select</code> / <code>For</code> / <code>While</code> / <code>Repeat</code> / <code>Do</code>, <code>Function</code> with <code>Return</code>, <code>As</code> signatures, <code>@Name</code> and anonymous functions, <code>Erase</code> / <code>Delete</code>, <code>For v = Each(Type)</code>, and coroutines.</p>
+<p>Plain functions also answer under a topic name: <code>Math.Abs</code>, <code>Math.Lerp</code>, <code>String.Upper</code>, <code>List.Add</code>, <code>Map.Get</code>. <code>Input.KeyDown</code>, <code>Time.Delta</code>, <code>Entity.SetPos</code>, <code>File.Read</code>, <code>Json.Load</code>, <code>Sound.Play</code>, and <code>Net.Host</code> are the same commands as <code>KeyDown</code>, <code>DeltaTime</code>, <code>PositionEntity</code>, <code>ReadFile</code>, <code>JSONLoad</code>, <code>PlaySound</code>, and <code>HostGame</code>. A handle still uses <code>cube.SetPos(x, y, z)</code>.</p>
+<p><code>$</code> <code>#</code> <code>%</code> on a name still mean the same variable, so older Blitz-style scripts keep running.</p>
+<h2 id="comments">Comments</h2>
+<p><code>;</code> <code>'</code> and <code>//</code> run to the end of the line. <code>Rem</code> does the same, and stops at a colon, so <code>Rem note : Print 1</code> still prints. <code>/* ... */</code> is a block comment, including across lines. <code>a/*b*/c</code> is <code>a</code> then <code>c</code>, with no space required.</p>
+<p><code>'''</code> at the start of a line is a doc comment. The lines immediately above a <code>Function</code> are stored on that function. A doc comment anywhere else is skipped.</p>
+<h2 id="values">Values</h2>
+<ul>
+<li>Numbers: <code>1</code>, <code>3.14</code>, hex <code>$FFECc8</code> (packed RGB integer)</li>
+<li>Strings: <code>"hello"</code> (<code>""</code> inside a string is one quote)</li>
+<li>Vec3: <code>[0, 2.2, -8]</code> — expands to <code>x, y, z</code> on Position / Scale / Rotate / wind</li>
+<li><code>Hex("FFECc8")</code> / <code>$FFECc8</code> unpack to <code>r, g, b</code> on Color commands</li>
+<li>Color channels are <strong>0–255</strong>, or <strong>0–1 if every channel is ≤ 1</strong> (<code>Color(0.5, 0, 0)</code> is mid-red)</li>
+<li>Suffixes <code>$</code> <code>#</code> <code>%</code> on names are the same variable (<code>yaw#</code> and <code>yaw</code>). <code>#</code> does not change the value. <code>%</code> truncates to an integer. <code>$</code> forces a string. Prefer plain names.</li>
+<li>Undefined names are <code>0</code></li>
+<li><code>0</code> and <code>""</code> are false; anything else is true</li>
+<li><code>True</code> / <code>Yes</code> are 1 (true). <code>False</code> / <code>No</code> / <code>Null</code> are 0 (false, empty)</li>
+<li><code>x = Null</code> stores 0. Compare with <code>If x = Null Then</code>. <code>If Not Null</code> is the same as <code>If Not 0</code> (true)</li>
+<li><code>Pi</code> is a builtin</li>
+</ul>
+<h2 id="operators">Operators</h2>
+<p><code>+ - * / ^ Mod</code><br />
+<code>And Or Xor Not</code><br />
+<code>= &lt;&gt; &lt; &gt; &lt;= &gt;=</code> (<code>=&lt;</code> <code>=&gt;</code> <code>&gt;&lt;</code> also lex)</p>
+<p><code>+</code> concatenates if either side is a string.</p>
+<h2 id="math-degrees">Math (degrees)</h2>
+<p>Angles are <strong>degrees</strong> everywhere, including <code>Sin</code> / <code>Cos</code> / <code>Tan</code> / <code>ASin</code> / <code>ACos</code> / <code>ATan</code> / <code>ATan2</code>, <code>WrapAngle</code>, <code>AngleDelta</code>, <code>ApproachAngle</code>, <code>PointYaw</code> / <code>PointPitch</code>, and entity <code>DeltaYaw</code> / <code>DeltaPitch</code>. There is no radian mode.</p>
+<p>Each function returns one number (Blitz style). Use <code>NormX</code>/<code>NormY</code> or <code>RotatedX</code>/<code>RotatedY</code> instead of a vector type.</p>
+<p>Frame-rate independent move: <code>x = Approach(x, target, speed * Time.Delta())</code>.</p>
+<p>Full list: <a href="COMMANDS.html">COMMANDS.md</a> (Math). Demo: <code>examples/math.mb</code>.</p>
+<h2 id="statements">Statements</h2>
+<pre><code class="language-basic">x = 1 : y = 2
+If x &gt; 0 Then Print &quot;ok&quot;
+If x &gt; 0 Then
+    Print &quot;block&quot;
+ElseIf x = 0 Then
+    Print &quot;zero&quot;
+Else
+    Print &quot;neg&quot;
+EndIf
+
+While True
+    If Input.KeyDown(KEY_ESCAPE) Then End
+    Flip
+Wend
+
+For i = 1 To 10 Step 2
+    Print i
+Next
+
+Repeat
+    n = n + 1
+Until n = 5
+
+Select n
+    Case 1
+        Print &quot;one&quot;
+    Case 2, 3
+        Print &quot;few&quot;
+    Case 4 To 9
+        Print &quot;more&quot;
+    Default
+        Print &quot;other&quot;
+End Select
+
+Const MaxLives = 3
+
+Data 10, 20, &quot;ok&quot;
+Read a, b, s$
+Restore
+
+Dim scores(10)
+scores(0) = 3
+Print ArraySize(scores)
+
+lst = CreateList()
+ListAdd lst, 7
+Print ListGet(lst, 0), ListCount(lst)
+
+Function Double(n)
+    Return n * 2
+End Function
+
+Include &quot;lib.mb&quot;
+Import &quot;lib.mb&quot; As Math
+End
+</code></pre>
+<h2 id="do-exit-static-enum-strings">Do, Exit, Static, Enum, strings</h2>
+<pre><code class="language-basic">Enum State
+    IDLE
+    WALK
+End Enum
+Print State.IDLE
+Print STATE_IDLE
+
+Print $&quot;n={1+1}&quot;
+Print $&quot;hp={3.5:.1f}&quot;
+
+x = 0
+Do
+    x = x + 1
+    If x = 3 Then Exit Do
+Loop
+
+Function Hits()
+    Static n = 0
+    n = n + 1
+    Return n
+End Function
+</code></pre>
+<p><code>Do</code> … <code>Loop</code> repeats. <code>Do While cond</code> … <code>Loop</code> tests at the top. <code>Do</code> … <code>Loop Until cond</code> and <code>Do</code> … <code>Loop While cond</code> test at the bottom. <code>Exit Do</code>, <code>Exit For</code>, <code>Exit While</code>, and <code>Exit Repeat</code> leave that kind of loop. A bare <code>Exit</code> leaves the nearest loop. <code>Exit Function</code> returns 0.</p>
+<p><code>Static n = 0</code> inside a function keeps <code>n</code> across calls. The first call starts at the written value. Later calls see the value left last time.</p>
+<p><code>Enum State</code> defines <code>IDLE</code>, <code>STATE_IDLE</code>, and a record named <code>State</code>, so <code>State.IDLE</code> is <code>0</code>. The next name is one higher unless you write <code>WALK = 4</code>.</p>
+<p><code>$"text {expr}"</code> builds one string. <code>{expr:.2f}</code> formats a number (<code>3.50</code>). <code>{name:s}</code> inserts text.</p>
+<h2 id="functions-instances-and-coroutines">Functions, instances, and coroutines</h2>
+<p><code>As</code> on a parameter, a function result, a <code>Local</code>, a <code>Global</code>, or a <code>Static</code> accepts <code>Integer</code>, <code>Float</code>, <code>String</code>, <code>Bool</code>, or a <code>Type</code> name. <code>Integer</code> truncates. <code>Bool</code> becomes <code>1</code> or <code>0</code>. <code>String</code> stringifies. A user type must be that type, or <code>0</code>. Later assigns to that name keep the same rule.</p>
+<pre><code class="language-basic">Local hp As Integer = 3.9
+hp = hp + 0.6
+Print hp
+</code></pre>
+<p><code>hp</code> starts at <code>3</code>. After the add it is <code>4</code>. <code>Local hp% = 3.9</code> is the same truncation, written with a suffix instead of <code>As</code>.</p>
+<p><code>@Name</code> is a function value. <code>Function()</code> … <code>End Function</code> with no name is an anonymous function. Call either with <code>f()</code>.</p>
+<p><code>New(Enemy)</code> creates an <code>Enemy</code> and remembers it. <code>For e = Each(Enemy)</code> walks those instances. <code>Delete e1</code> drops that instance and sets the variable to <code>0</code>. <code>Erase a</code> sets one array, type, map, or function variable to <code>0</code>. <code>Erase All</code> does that for every global of those kinds. It does not free entity ids.</p>
+<p><code>Dim scores(10)</code> is indexes <code>0</code> through <code>10</code> (Blitz). <code>Dim plat As Platform(4)</code> follows the moonBASIC count: indexes <code>0</code> through <code>3</code>. A type body can list fields as <code>x, y, z</code> or as <code>Field x</code>. <code>EndType</code>, <code>EndEnum</code>, <code>EndIf</code>, <code>EndFunction</code>, and <code>EndSelect</code> are one word or two.</p>
+<p><code>String.Interp("Hi {0}", name)</code> fills numbered holes. <code>Format(3.5, "%.1f")</code> and <code>String.Format</code> do the same job as <code>{expr:.1f}</code>. <code>Free.All</code> is <code>Erase All</code>. </p>
+<p>A <code>Coroutine</code> block starts when the program starts. <code>Yield</code> pauses it until the next <code>Flip</code>, or until the program ends. <code>Coroutine.Wait(seconds)</code> pauses for that long. <code>Coroutine.Start(@Fn)</code> starts a normal function as a coroutine and returns its id (<code>1</code> for the first coroutine, including blocks that started on their own).</p>
+<pre><code class="language-basic">Function Cut(n As Integer) As Integer
+    Return n + 0.9
+End Function
+
+f = Function()
+    Return 7
+End Function
+Print f()
+Print Coroutine.Start(@Cut)
+
+Type Enemy
+    Field hp
+End Type
+e1 = New(Enemy)
+For e = Each(Enemy)
+    Print e.hp
+Next
+Delete e1
+Erase All
+
+Coroutine Tick
+    Yield
+    Print &quot;after&quot;
+End Coroutine
+</code></pre>
+<h2 id="struct-type">Struct / Type</h2>
+<p><code>Struct</code> and <code>Type</code> are the same. Fields, a constructor, and <code>.field</code>. Methods use <code>Self</code> (or <code>This</code>, or a leading <code>.x</code>). Assignment shares the object; <code>Copy</code> makes another one.</p>
+<pre><code class="language-basic">Struct Vec
+    Field x
+    Field y
+    Method Length()
+        Return Sqr(Self.x * Self.x + Self.y * Self.y)
+    End Method
+End Struct
+
+v = Vec(3, 4)
+Print v.x, v.Length()
+w = v
+w.x = 0
+Print v.x
+</code></pre>
+<p><code>v = New Vec</code> is an empty instance. <code>End Type</code> / <code>EndStruct</code> / <code>End Method</code> also work.</p>
+<p><code>Method Vec.Add(n)</code> after the type is allowed.</p>
+<p>Assignment shares the struct. Changing <code>w.x</code> also changes <code>v</code>. <code>Copy(v)</code> is a separate object.</p>
+<p>Several fields can sit on one line: <code>Field x, y, z</code>.</p>
+<h2 id="arrays-of-types">Arrays of types</h2>
+<p><code>Dim pads(8) As Pad</code> makes a Blitz array (indexes <code>0</code> through <code>8</code>). Empty slots stay <code>0</code> until you write a field or store a value. <code>pads(i).y = 1</code> creates a <code>Pad</code> in that slot and sets the field. <code>For p In pads</code> and <code>For Each p In pads</code> visit slots that hold a value and skip the empty ones. Field writes on the loop variable change the array element. <code>Redim pads(4) As Pad</code> builds a new array and copies the overlapping slots. <code>scores(i)</code> and <code>scores[i]</code> are the same index. A missing index reads as <code>0</code>.</p>
+<pre><code class="language-basic">Type Pad
+    Field x, y, z, w, d
+End Type
+Dim pads(8) As Pad
+pads(1).x = 10
+pads(1).y = 2
+For p In pads
+    Print p.x
+Next
+</code></pre>
+<p><code>CreateList()</code> values work with <code>For item In list</code> as well. Numbers in a <code>For</code> loop are still <code>For i = 1 To n</code>.</p>
+<h2 id="defaults-locals-and-several-results">Defaults, locals, and several results</h2>
+<p>Parameters can have defaults, and a default may use an earlier parameter. Inside a <code>Function</code>, a new name is local. <code>Global n</code> (with no value) keeps assigning the existing global and does not reset it. <code>Strict</code> rejects a bare assignment in a function unless the name is a parameter, a <code>Local</code>, or a <code>Global</code>.</p>
+<p><code>Return a, b</code> and <code>a, b = 1, 2</code> pack and unpack a list of values. One function still returns one value; that value may be a vector of several numbers.</p>
+<pre><code class="language-basic">Function Add(a, b = 10)
+    Return a + b
+End Function
+
+n = 1
+Function Bump()
+    Global n
+    n = n + 1
+End Function
+</code></pre>
+<p><code>Read coin.x, coin.y</code> stores DATA into fields. <code>coin</code> must already be a struct.</p>
+<h2 id="import-namespace">Import / Namespace</h2>
+<p><code>Include "file.mb"</code> splices the file into this program.</p>
+<p><code>Import "file.mb"</code> is the same. <code>Import "file.mb" As Math</code> prefixes types and functions: <code>Math.Double(2)</code>.</p>
+<pre><code class="language-basic">Namespace Util
+    Function Sum(a, b)
+        Return a + b
+    End Function
+End Namespace
+Print Util.Sum(1, 2)
+</code></pre>
+<p>See <code>examples/struct.mb</code> and <code>examples/modern.mb</code>.</p>
+<p><code>Const name = value</code> is a compile-time name. <code>Data</code> / <code>Read</code> / <code>Restore</code> walk a program-wide DATA pointer.</p>
+<h2 id="strict-maps-try-and-states">Strict, maps, Try, and states</h2>
+<p><code>Strict</code> at the top of the file makes a bare name an error until it is a parameter, a <code>Local</code>, a <code>Global</code>, or a <code>Static</code>. Without <code>Strict</code>, a name that has never been written reads as <code>0</code>.</p>
+<pre><code class="language-basic">Strict
+Local hp% = 3.9
+Local name$ = 12
+</code></pre>
+<p><code>hp%</code> is <code>3</code> (the <code>%</code> suffix truncates). <code>name$</code> is the string <code>"12"</code> (the <code>$</code> suffix stringifies). <code>#</code> marks a float and does not change the value.</p>
+<p><code>CreateMap()</code> returns a map. Keys are strings, compared without case. <code>MapSet m, "hp", 3</code> stores a value. <code>MapGet(m, "hp")</code> reads it, or <code>0</code> when the key is absent. <code>MapHas</code>, <code>MapDelete</code>, and <code>MapCount</code> test, remove, and count. <code>m("hp")</code> and <code>m("hp") = 3</code> are the same get and set. <code>Map.Get</code> is <code>MapGet</code>.</p>
+<pre><code class="language-basic">Local m = CreateMap()
+MapSet m, &quot;hp&quot;, 3
+m(&quot;name&quot;) = &quot;Ada&quot;
+Print MapGet(m, &quot;hp&quot;), m(&quot;name&quot;), MapCount(m)
+</code></pre>
+<p><code>Try</code> runs a block. A runtime error, including a failed <code>Assert</code>, jumps to <code>Catch</code>. The name after <code>Catch</code> receives the error text. <code>End Try</code> closes the block.</p>
+<pre><code class="language-basic">Try
+    ReadText &quot;missing.txt&quot;
+Catch err$
+    Print err$
+End Try
+</code></pre>
+<p><code>CreateStateMachine()</code> returns an id. <code>AddState sm, "idle", "OnIdle"</code> records a function name; the first state added is the current one. <code>GoState sm, "walk"</code> switches. <code>UpdateState sm</code> calls the current state's function. <code>AddTransition sm, from$, to$, func$</code> runs first: a nonzero <code>func()</code> switches to <code>to$</code>. <code>from$</code> of <code>*</code> matches whatever state is current. <code>StateName(sm)</code> is that name. <code>Callback(OnIdle)</code> is a function value, the same kind of value as <code>@OnIdle</code>.</p>
+<p><code>CreateUtility()</code> returns an id you do not pass to <code>UpdateState</code>. <code>UtilityConsider u, "attack", score</code> stores a number. <code>UtilityChoose(u)</code> returns the name with the highest score.</p>
+<pre><code class="language-basic">Local sm = CreateStateMachine()
+AddState sm, &quot;idle&quot;, &quot;OnIdle&quot;
+Function OnIdle()
+    Print &quot;idle&quot;
+End Function
+UpdateState sm
+</code></pre>
+<h2 id="dot-methods-entity-handles">Dot methods (entity handles)</h2>
+<p><code>recv.Name(</code> is a method. <code>recv.Name</code> without <code>(</code> is still a field (<code>v.x</code>).</p>
+<p><code>cam.Position(0, 2.2, -8)</code> is <code>Entity.SetPos(cam, 0, 2.2, -8)</code>. Mutating commands return the handle, so this works:</p>
+<pre><code class="language-basic">box = CreateCube().Scale(1, 1, 1).Position([0, 1, 0]).Color($FFECc8)
+</code></pre>
+<p>Classic <code>PositionEntity box, 0, 1, 0</code> is unchanged.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Position</code></td>
+<td><code>SetPosition</code> / <code>PositionEntity</code></td>
+</tr>
+<tr>
+<td><code>Scale</code></td>
+<td><code>SetScale</code> / <code>ScaleEntity</code></td>
+</tr>
+<tr>
+<td><code>Rotate</code> / <code>Rotation</code></td>
+<td><code>SetRotation</code> / <code>RotateEntity</code></td>
+</tr>
+<tr>
+<td><code>Color</code></td>
+<td><code>EntityColor</code></td>
+</tr>
+<tr>
+<td><code>Alpha</code></td>
+<td><code>EntityAlpha</code></td>
+</tr>
+<tr>
+<td><code>Move</code> / <code>Translate</code> / <code>Turn</code></td>
+<td><code>MoveEntity</code> / <code>TranslateEntity</code> / <code>TurnEntity</code></td>
+</tr>
+<tr>
+<td><code>Point</code> / <code>LookAt</code></td>
+<td><code>PointEntity</code></td>
+</tr>
+<tr>
+<td><code>Hide</code> / <code>Show</code></td>
+<td><code>HideEntity</code> / <code>ShowEntity</code></td>
+</tr>
+<tr>
+<td><code>Name</code> / <code>Parent</code> / <code>Texture</code></td>
+<td><code>NameEntity</code> / <code>EntityParent</code> / <code>EntityTexture</code></td>
+</tr>
+<tr>
+<td><code>Shininess</code> / <code>Specular</code></td>
+<td><code>EntityShininess</code> / <code>EntitySpecular</code></td>
+</tr>
+<tr>
+<td><code>Follow</code></td>
+<td><code>CameraFollow</code></td>
+</tr>
+</tbody>
+</table>
+<p>Weather: <code>WEATHER_CLEAR</code> <code>WEATHER_RAIN</code> <code>WEATHER_SNOW</code> <code>WEATHER_FOG</code> <code>WEATHER_STORM</code> (also <code>0</code>–<code>4</code>). <code>SetWeather(WEATHER_SNOW)</code> (1.5s blend). <code>SetWeatherTransition("storm", 0.85, 10)</code>.</p>
+<p><code>CreateList</code> / <code>ListAdd</code> / <code>ListGet</code> / <code>ListSet</code> / <code>ListCount</code> / <code>ListRemove</code> are interpreter lists (not <code>Dim</code> arrays).</p>
+<p><code>Replace</code>, <code>String</code>, and <code>Instr</code> with a start index are the rest of the classic string set. <code>ReadFile</code> / <code>WriteFile</code> / <code>OpenFile</code> plus <code>ReadLine</code> / <code>WriteLine</code> and the little-endian <code>Read*</code> / <code>Write*</code> calls are sequential files. A failed open is <code>0</code>. See <a href="COMMANDS.html">COMMANDS.md</a>.</p>
+<h2 id="debugging">Debugging</h2>
+<pre><code class="language-basic">Function Damage(hp, amount)
+    Assert amount &gt;= 0, &quot;negative damage &quot; + amount
+    DebugLog &quot;hp &quot; + hp + &quot; -&gt; &quot; + (hp - amount)
+    If hp - amount &lt; 0 Then DebugLog &quot;overkill&quot;, &quot;warn&quot;
+    Return hp - amount
+End Function
+</code></pre>
+<p><code>DebugLog msg$ [, level$]</code> prints <code>[debug] game.mb:3: hp 10 -&gt; 7</code> on stdout. Level <code>"warn"</code> or <code>"error"</code> prints <code>[debug:warn]</code> / <code>[debug:error]</code> on stderr, so the IDE lists it under Problems. It is silent unless the game runs with <code>-debug</code>, with <code>MOON_DEBUG=1</code>, or from the IDE, so a shipped game stays quiet.</p>
+<p><code>Assert cond [, msg$]</code> does nothing when <code>cond</code> is true. When it is false the program stops with <code>game.mb:2: Assert failed: negative damage -3</code> and exit code 1, even inside the game loop after <code>Flip</code> (other command errors only print there). <code>Try</code> / <code>Catch</code> catches it like any runtime error.</p>
+<p><code>DebugBreak</code> pauses in the debugger at its line. Without <code>-debug</code> it does nothing.</p>
+<p><code>moon game.mb -debug [-break 10,20]</code> runs under the debugger. It pauses on <code>-break</code> lines, on <code>DebugBreak</code>, and on a failed <code>Assert</code>, prints the line and the variables in scope, and reads commands at <code>debug&gt;</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>c</code></td>
+<td>Continue to the next breakpoint</td>
+</tr>
+<tr>
+<td><code>s</code></td>
+<td>Step into: the next statement, inside a <code>Function</code> or <code>Method</code> if this line calls one</td>
+</tr>
+<tr>
+<td><code>n</code></td>
+<td>Step over: the next statement at this call depth or shallower</td>
+</tr>
+<tr>
+<td><code>o</code></td>
+<td>Step out: run until the current <code>Function</code> / <code>Method</code> returns</td>
+</tr>
+<tr>
+<td><code>bt</code></td>
+<td>Call stack, innermost first: <code>#0 Sq game.mb:6</code>, <code>#1 (main) game.mb:14</code></td>
+</tr>
+<tr>
+<td><code>locals</code> / <code>globals</code> / <code>vars</code></td>
+<td>Variables with values. Strings are quoted, arrays show their size and first elements, <code>Type</code> instances show their fields</td>
+</tr>
+<tr>
+<td><code>p expr</code></td>
+<td>Evaluate any expression in the paused frame: <code>p player.x + 1</code>, <code>p arr(2)</code></td>
+</tr>
+<tr>
+<td><code>b 30</code> / <code>d 30</code></td>
+<td>Add or remove a breakpoint (<code>d</code> alone clears all)</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td>Stop the program</td>
+</tr>
+</tbody>
+</table>
+<p>Names show without their <code>$</code> / <code>%</code> / <code>#</code> suffix. <code>-debugjson</code> prints each pause as one <code>@debug {...}</code> line (reason, line, depth, stack, locals, globals) and each <code>p</code> as <code>@eval {...}</code>. The IDE uses that form.</p>
+<p>In the IDE, Ctrl+F5 runs with the debugger. F9 or a gutter click toggles a breakpoint. When paused, the line is highlighted and the Debug sidebar shows the call stack (click a frame to jump to its line), locals, globals, and a watch list that is re-evaluated at every pause. F5 continues, F10 steps over, F11 steps into, Shift+F11 steps out, Shift+F5 stops.</p>
+<p>Line numbers are those of the main file. Lines inside <code>Include</code> / <code>Import</code> files are reported with their own line numbers but the main file's name, and a breakpoint on line 10 also stops on line 10 of an included file. A compiled game (<code>moon compile</code>) keeps <code>DebugLog</code> (under <code>MOON_DEBUG=1</code>) and <code>Assert</code>; <code>DebugBreak</code> compiles to nothing.</p>
+<h2 id="editor-language-server">Editor / language server</h2>
+<p><code>moonsls</code> (also <code>moon lsp</code>) is a stdio LSP for <code>*.mb</code> files (language id <code>moonbasic</code>). The IDE looks for <code>moonsls</code> (<code>moonsls.exe</code> on Windows) in its <code>bin/</code>, and runs games with <code>moon</code>.</p>
+<pre><code class="language-powershell">go build -o moon.exe ./cmd/moon
+go build -o moonsls.exe ./cmd/moonsls
+.\moonsls.exe
+</code></pre>
+<p>Capabilities: full-document sync, parse diagnostics, hover, completion, go-to-definition and document symbols for functions in the same file. Cursor/VS Code: <code>.vscode/settings.json</code> associates <code>*.mb</code>; extension sources are in <code>editors/vscode</code>.</p>
+<p><code>Graphics</code> / <code>Graphics2D</code> open Ebiten. <code>Graphics3D</code> opens G3N (<strong>OpenGL 3.3 core</strong> required; 4.x optional). Call one of them before drawing.</p>
+<p><code>Flip</code> ends the current frame (see <a href="ARCHITECTURE.html">ARCHITECTURE.md</a>). Escape / <code>WindowShouldClose</code> are ignored until the first <code>Flip</code>, so <code>While Not Input.KeyDown(1)</code> enters the loop. Still call <code>Flip</code> every frame. Demos often wait <code>frames &gt; 8</code> before <code>Input.KeyHit(KEY_ESCAPE)</code>.</p>
+</main>
+</body>
+</html>

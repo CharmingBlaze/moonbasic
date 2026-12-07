@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start here · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="Start%20Here.html">moonBASIC</a>
+  <a href="Start%20Here.html">Start here</a>
+  <a href="docs/index.html">All docs</a>
+  <a href="docs/GUIDE.html">Guide</a>
+  <a href="docs/COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="getting-started-with-moonbasic">Getting started with moonBASIC</h1>
+<p>moonBASIC is a BASIC for making 3D and 2D games. You write a short program, press F5, and it runs in a window. When it's ready, one more key turns it into a game anyone can download and play.</p>
+<p>This page takes you from the download to a game you can share. It covers the SDK for Windows, Linux, and macOS. Folder paths below use Windows <code>\</code>; on Linux and macOS they are <code>/</code>.</p>
+<h2 id="1-install">1. Install</h2>
+<ol>
+<li>Unzip <code>moonBASIC-2.1.0-windows-amd64.zip</code> somewhere you keep programs, such as <code>Documents\moonBASIC</code> or <code>C:\moonBASIC</code>.</li>
+<li>Open the folder and double-click <strong>moonBASIC.exe</strong>.</li>
+</ol>
+<p>There is no installer, and nothing is added to the system. To uninstall, delete the folder (and, if you like, the two folders under <a href="#where-moonbasic-keeps-things">Where moonBASIC keeps things</a>).</p>
+<p>The first time you run it, Windows may say <em>"Windows protected your PC"</em>. That's because the program is new and not yet signed. Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+<p><strong>You need:</strong> Windows 10 or 11 (64-bit) and a graphics card or chip that supports OpenGL 3.3. That's almost any PC made since 2012. Keep its graphics driver up to date.</p>
+<h3 id="linux">Linux</h3>
+<p>Pick one:</p>
+<ul>
+<li><strong>Tarball:</strong> <code>tar -xzf moonBASIC-2.1.0-linux-amd64.tar.gz</code>, then run <code>./moonbasic</code> in that folder.</li>
+<li><strong>AppImage:</strong> <code>chmod +x moonBASIC-x86_64.AppImage</code>, then run it. <code>./moonBASIC-x86_64.AppImage moon run game.mb</code> is the command line.</li>
+<li><strong>Flatpak:</strong> <code>flatpak install moonBASIC.flatpak</code>, then <code>flatpak run io.github.CharmingBlaze.moonBASIC</code>.</li>
+</ul>
+<p><strong>You need:</strong> 64-bit x86 Linux with X11 or XWayland, OpenGL 3.3 (Mesa or your GPU's driver), and, for the editor's window, WebKitGTK (<code>libwebkit2gtk-4.1</code>, already on most desktops; Ubuntu: <code>sudo apt install libwebkit2gtk-4.1-0</code>). The Flatpak brings its own.</p>
+<h3 id="macos">macOS</h3>
+<p>Unpack <code>moonBASIC-2.1.0-darwin-arm64.tar.gz</code> (Apple silicon) or <code>-darwin-amd64</code> (Intel) and open <strong>moonBASIC.app</strong>. It isn't notarized yet, so the first time, right-click it and choose <strong>Open</strong>, then <strong>Open</strong> again. If macOS says it is damaged, run <code>xattr -dr com.apple.quarantine moonBASIC.app</code> in Terminal.</p>
+<p><strong>You need:</strong> macOS 12 or later. On Intel Macs 3D physics uses moonBASIC's built-in engine instead of Jolt: everything runs, but vehicles, cloth, and joints are simpler.</p>
+<h3 id="whats-in-the-folder">What's in the folder</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>moonBASIC.exe</strong></td>
+<td>The editor. This is the one you open.</td>
+</tr>
+<tr>
+<td><strong>Start Here.html</strong></td>
+<td>This page.</td>
+</tr>
+<tr>
+<td><code>docs\</code></td>
+<td>The guide to the language and every command.</td>
+</tr>
+<tr>
+<td><code>examples\</code></td>
+<td>Small programs, one idea each. Open one and press F5.</td>
+</tr>
+<tr>
+<td><code>games\</code></td>
+<td>Two complete games with their source: <em>Greenwood</em> and <em>The Black Veil</em>.</td>
+</tr>
+<tr>
+<td><code>extras\</code></td>
+<td>Support for other editors (VS Code).</td>
+</tr>
+<tr>
+<td><code>bin\</code></td>
+<td>The compiler and the parts the editor uses. You don't need to open it.</td>
+</tr>
+</tbody>
+</table>
+<p>Keep the folder together: moonBASIC.exe (<code>moonbasic</code> on Linux) looks for <code>bin\</code> beside it. On macOS everything is inside moonBASIC.app.</p>
+<h2 id="2-your-first-program">2. Your first program</h2>
+<p>When moonBASIC opens, it shows the start screen.</p>
+<ol>
+<li>Click <strong>New project</strong>.</li>
+<li>Pick a template. <strong>Empty 3D</strong> is a good first one. The others are First-person, Third-person, Platformer 2D, Top-down 2D and Empty 2D.</li>
+<li>Give it a name and click <strong>Create project</strong>. Projects are saved in <code>Documents\moonBASIC Projects</code>.</li>
+<li>Press <strong>F5</strong>. Your program opens in its own window. Press <strong>Esc</strong> in that window to close it.</li>
+</ol>
+<p>Now change something. Here is a whole program: a cube that spins until you press Esc.</p>
+<pre><code class="language-basic">Graphics3D(960, 600, 0, 2)
+camera = CreateCamera()
+light = CreateLight()
+cube = CreateCube()
+PositionEntity(cube, 0, 0, 5)
+
+While Not KeyDown(1)        ; key 1 is Esc
+    TurnEntity(cube, 0.4, 0.7, 0)
+    RenderWorld
+    Flip
+Wend
+</code></pre>
+<p>Every game has this shape: set things up, then loop. Each pass through the loop moves things, draws the world (<code>RenderWorld</code>), and shows the frame (<code>Flip</code>).</p>
+<p>To try something without making a project, press <strong>Ctrl+N</strong> for a new tab, type, and press <strong>F5</strong>. <strong>File → Examples</strong> opens any of the examples.</p>
+<h2 id="3-the-editor">3. The editor</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>F5</strong></td>
+<td>Run</td>
+</tr>
+<tr>
+<td><strong>Shift+F5</strong></td>
+<td>Stop</td>
+</tr>
+<tr>
+<td><strong>Ctrl+F5</strong></td>
+<td>Run with the debugger</td>
+</tr>
+<tr>
+<td><strong>F9</strong></td>
+<td>Set or clear a breakpoint on this line</td>
+</tr>
+<tr>
+<td><strong>F10</strong> / <strong>F11</strong> / <strong>Shift+F11</strong></td>
+<td>While paused: step over, step into, step out. <strong>F5</strong> continues.</td>
+</tr>
+<tr>
+<td><strong>F7</strong></td>
+<td>Build a standalone game (see <a href="#5-share-your-game">Share your game</a>)</td>
+</tr>
+<tr>
+<td><strong>Ctrl+N</strong>, <strong>Ctrl+O</strong>, <strong>Ctrl+S</strong>, <strong>Ctrl+W</strong></td>
+<td>New, open, save, close tab</td>
+</tr>
+<tr>
+<td><strong>Ctrl+`</strong></td>
+<td>Show or hide the output panel</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>As you type</strong>, the editor suggests commands and shows what each one takes. Hover over a command to read about it.</li>
+<li><strong>The output panel</strong> shows what your program prints, and any error with its line number. Click the <strong>line</strong> link beside an error to jump to it.</li>
+<li><strong>The sidebar</strong> (the <strong>View</strong> menu) has the <strong>Explorer</strong> for your project's files, the <strong>Outline</strong> of the current file, <strong>Commands</strong> to search every command, and the <strong>Examples</strong>.</li>
+<li><strong>The debugger:</strong> set a breakpoint with F9, press Ctrl+F5, and the program pauses there. You can see every variable, step one line at a time, and add watches.</li>
+</ul>
+<h2 id="4-learn-the-language">4. Learn the language</h2>
+<ul>
+<li><strong><a href="docs/GUIDE.html">The guide</a></strong> starts here: values, loops, functions, the frame loop, then a 3D scene, a 2D scene, physics, walking, saving. Each section is a short program you can run.</li>
+<li><strong><a href="docs/COMMANDS.html">Every command</a></strong>, grouped by what it's for.</li>
+<li><strong><code>examples\</code></strong>: open one and press F5. Each shows one engine feature: water, terrain, physics, cars, shaders, sound, UI, networking and more.</li>
+<li><strong><code>games\</code></strong>: two finished games to read and change. Open <code>games\hunter\main.mb</code> and press F5 to play Greenwood.</li>
+</ul>
+<p>When you want depth on one area, the topic guides are in <code>docs\</code>: graphics, lighting, shadows, terrain, water, weather, physics, vehicles, animation, audio, particles, UI, scenes and networking.</p>
+<h2 id="5-share-your-game">5. Share your game</h2>
+<p>Press <strong>F7</strong> (or <strong>Run → Build package…</strong>). Pick <strong>Windows</strong>, choose an output folder, and click <strong>Build</strong>.</p>
+<p>moonBASIC writes a folder like this:</p>
+<pre><code>Greenwood\
+    Greenwood.exe      the game: double-click to play
+    Greenwood.pak      your images, sounds and models, packed into one file
+    main.mb, ...       your scripts
+    libc++.dll         two small files the game needs
+    libunwind.dll
+</code></pre>
+<p><strong>Zip that folder and send it.</strong> Whoever gets it unzips it and double-clicks the .exe. They don't need moonBASIC or anything else installed.</p>
+<h3 id="name-icon-and-version">Name, icon and version</h3>
+<p>A project's <code>moon.json</code> sets how the game is packaged. The parts you'll want:</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;Greenwood&quot;,
+  &quot;build&quot;: {
+    &quot;icon&quot;: &quot;icon.png&quot;,
+    &quot;version&quot;: &quot;1.0.0&quot;,
+    &quot;company&quot;: &quot;Your name&quot;,
+    &quot;profile&quot;: &quot;release&quot;
+  }
+}
+</code></pre>
+<ul>
+<li><strong>name</strong> is the .exe's name and the name Windows shows for it.</li>
+<li><strong>icon</strong> is any PNG (square, 256×256 is best). It becomes the .exe's icon.</li>
+<li><strong>profile</strong> <code>"release"</code> packs the assets into one file and runs the game with no console window. Use <code>"dev"</code> while testing: it keeps a console window open for messages, and the assets stay loose so you can swap them.</li>
+</ul>
+<p>If a release build closes at once, look for <code>&lt;game name&gt;.log</code> beside the .exe: it has the error.</p>
+<p><strong>Building for Linux or macOS:</strong> build on that system: each OS's moonBASIC builds games for itself. On Linux, Build makes a folder with the game program in it; on macOS, a <code>.app</code>. A Windows build runs on Windows.</p>
+<h2 id="6-from-the-command-line-optional">6. From the command line (optional)</h2>
+<p>Everything the editor does, <code>bin\moon.exe</code> does from a command prompt (<code>bin/moon</code> on Linux, <code>moonBASIC.app/Contents/MacOS/bin/moon</code> on macOS).</p>
+<pre><code>bin\moon examples\spinning_cube.mb                 run a program
+bin\moon build games\hunter\main.mb -o C:\Out\Greenwood   package a game
+bin\moon version
+</code></pre>
+<p><code>moon build</code> takes <code>-profile dev|release</code>, <code>-name</code>, <code>-icon</code> and <code>-version</code>, which override <code>moon.json</code>. See <a href="docs/RELEASE.html">Packaging</a> for all of them.</p>
+<p>To use another editor, <code>bin\moonsls.exe</code> is a language server: completion, hover and errors. <code>extras\vscode</code> is a ready VS Code extension (in VS Code: <strong>Extensions → … → Install from Location</strong>).</p>
+<h2 id="where-moonbasic-keeps-things">Where moonBASIC keeps things</h2>
+<p>moonBASIC never writes into its own folder, so you can keep it anywhere, even somewhere read-only.</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Your projects</td>
+<td><code>Documents\moonBASIC Projects</code> (or wherever you create them)</td>
+</tr>
+<tr>
+<td>Editor settings and recent projects</td>
+<td><code>%AppData%\moonBASIC</code></td>
+</tr>
+<tr>
+<td>The copy of an unsaved tab that Run uses</td>
+<td><code>%Temp%\moonBASIC</code></td>
+</tr>
+</tbody>
+</table>
+<p>When you run a saved file, a hidden <code>.moonbasic_run.mb</code> appears beside it. That's the copy Run uses, so unsaved edits run too.</p>
+<h2 id="when-something-goes-wrong">When something goes wrong</h2>
+<p><strong>The game window doesn't open, or it's black.</strong> Update your graphics driver. moonBASIC needs OpenGL 3.3. On a laptop with two graphics chips, set moonBASIC.exe and your game to use the faster one (Windows Settings → System → Display → Graphics).</p>
+<p><strong>"moon.exe not found".</strong> The <code>bin\</code> folder isn't beside moonBASIC.exe. Unzip the whole download again, and keep its folders together.</p>
+<p><strong>"Windows protected your PC" or an antivirus warning.</strong> The programs aren't signed yet. Click <strong>More info → Run anyway</strong>. Some antivirus tools flag any new .exe; you can allow the moonBASIC folder.</p>
+<p><strong>An error with a line number.</strong> Click the <strong>line</strong> link beside it in the output panel to jump there. Look up a command under <strong>View → Commands</strong>.</p>
+<p><strong>"missing asset" when building.</strong> A file named in your script isn't in the project folder. Keep images and sounds in the project's <code>assets\</code> folder, and write paths like <code>"assets/jump.wav"</code>.</p>
+<p><strong>A built game says it can't find a file.</strong> Send the whole folder, not just the .exe. The <code>.pak</code> and the two DLLs must stay beside it.</p>
+</main>
+</body>
+</html>

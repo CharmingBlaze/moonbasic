@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portable release · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="portable-release">Portable release</h1>
+<p>moonBASIC ships a <strong>folder</strong>, not an installer. Zip <code>dist/</code> and run the binary <strong>from that folder</strong> so natives stay beside the exe.</p>
+<p>Do <strong>not</strong> ship <code>scratch/</code>, <code>imgui.ini</code>, <code>.ide_settings.json</code>, or the git working tree. Those are local-only (see <code>.gitignore</code>).</p>
+<h2 id="one-game-zip">One game zip</h2>
+<p>On the <strong>same OS</strong> you want to ship:</p>
+<pre><code class="language-text">moon build game.mb -o dist
+</code></pre>
+<p>With Go and the moonBASIC source (run from anywhere inside the source tree) it runs <code>go build ./cmd/moon</code>. Without them, as in the SDK, it packages its own binary instead: see <a href="#prebuilt-packaging">Prebuilt packaging</a>. Either way it writes:</p>
+<ul>
+<li><code>moon</code> / <code>moon.exe</code>, or <code>&lt;name&gt;.exe</code> with <code>-name</code> or a <code>moon.json</code> name: the interpreter (CGO: G3N, ImGui, Flecs, Jolt) with the game's script stamped in, so a double-click runs it. <code>game.exe other.mb</code> still runs another script</li>
+<li><code>game.mb</code> and every <code>.mb</code> it names (<code>Include</code>), always as loose files</li>
+<li>the assets: quoted paths in the scripts, plus the <code>assets/</code> and <code>scenes/</code> folders if present. Loose files, or one <code>&lt;name&gt;.pak</code> zip (<code>-pak</code>, the release profile)</li>
+<li>Windows: <code>libc++.dll</code>, <code>libunwind.dll</code></li>
+<li>Linux/macOS: optional <code>.so</code> / <code>.dylib</code> from <code>third_party/linux</code> or <code>third_party/darwin</code></li>
+</ul>
+<p>Cross-compiling CGO usually <strong>fails</strong> without a target toolchain; <code>moon build</code> no longer copies the host binary as a fake. Build on Windows for Windows, on Linux for Linux, on a Mac for macOS, or let GitHub do it: see <a href="#other-operating-systems">Other operating systems</a>.</p>
+<h2 id="other-operating-systems">Other operating systems</h2>
+<p>moonBASIC runs on Windows (amd64), Linux (amd64), and macOS (Apple silicon and Intel). Linux arm64 waits on cimgui-go, which ships no ImGui library for it. On Intel Macs, Jolt has no library, so 3D physics uses the built-in fallback engine automatically (the same one <code>-tags nojolt</code> picks).</p>
+<p>Every target compiles on its own OS, because the runtime is CGO (GLFW, ImGui, Jolt). Three ways to get a build for an OS you are not on:</p>
+<ul>
+<li><strong>The release workflow.</strong> <code>.github/workflows/release.yml</code> builds the SDK and the sample games on Windows, Linux, and macOS (Apple silicon and Intel) runners, and the Linux Flatpak and AppImage. Open the repository on GitHub, <strong>Actions → release → Run workflow</strong>. To build your own game for every OS, put its script in the <strong>game</strong> box (<code>games/hunter/main.mb</code>). A pushed <code>v*</code> tag runs it too. The builds are the run's artifacts.</li>
+<li><strong>A machine or VM</strong> with that OS, Go, and a C compiler, then <code>moon build game.mb</code> there.</li>
+<li><strong>Linux from source</strong>: GCC 13, because the Jolt libraries from jolt-go are built with GCC 13 link-time optimization and another GCC refuses to link them (Ubuntu 24.04 has it; elsewhere install <code>g++-13</code> and set <code>CC=gcc-13 CXX=g++-13</code>). Then <code>sudo apt install libgl1-mesa-dev xorg-dev libasound2-dev</code> (Debian/Ubuntu), then <code>sh scripts/build.sh</code> for <code>moon</code> and <code>moonsls</code>, <code>sh scripts/build_ide.sh</code> for the IDE, <code>sh scripts/package_sdk.sh</code> for the SDK folder and <code>.tar.gz</code>. macOS needs only the Xcode command line tools.</li>
+</ul>
+<p>On Linux and macOS the IDE window has the system frame, and the open/save dialogs are the system ones. On a Linux machine with no display (a server, SSH), <code>moon build</code>, the language server, and <code>-headless</code> games work; opening a window (<code>Graphics2D</code>, <code>Graphics3D</code>) needs X, which <code>xvfb-run</code> can provide.</p>
+<h3 id="macos-apps">macOS apps</h3>
+<p>On macOS <code>moon build</code> writes <code>&lt;name&gt;.app</code>: the binary, scripts, assets, and pak go in <code>Contents/MacOS</code>, with an <code>Info.plist</code> (name, version, bundle id <code>com.moonbasic.&lt;name&gt;</code>) and the <code>-icon</code> in <code>Contents/Resources</code>. A prebuilt build keeps its boot settings in a <code>&lt;name&gt;.boot</code> file beside the binary instead of a trailer, because bytes added to a Mac binary break its code signature. The macOS SDK has <code>moonBASIC.app</code> with <code>bin/</code> inside it.</p>
+<p>Builds are signed ad hoc, not notarized: on another Mac, the first launch needs right-click → <strong>Open</strong>, or <code>xattr -dr com.apple.quarantine Game.app</code>. Notarizing needs an Apple Developer account.</p>
+<h3 id="flatpak">Flatpak</h3>
+<p><code>packaging/flatpak/io.github.CharmingBlaze.moonBASIC.yml</code> wraps the Linux SDK (GNOME 51 runtime, for the IDE's WebKitGTK window). The release workflow builds <code>moonBASIC.flatpak</code>; to build it yourself, follow the comment at the top of the manifest. Install with <code>flatpak install moonBASIC.flatpak</code>, run with <code>flatpak run io.github.CharmingBlaze.moonBASIC</code>. The app can read and write your home folder, open X11 windows for games, play sound, and use the network.</p>
+<h3 id="appimage">AppImage</h3>
+<p><code>packaging/appimage/build.sh &lt;linux SDK folder&gt;</code> packs the SDK into <code>dist/moonBASIC-x86_64.AppImage</code>; the release workflow builds it too. It needs <code>appimagetool</code>, and downloads it when it is not on <code>PATH</code>. Make the file executable and run it for the IDE, or <code>./moonBASIC-x86_64.AppImage moon run game.mb</code> for the command line. The IDE window uses the system's WebKitGTK (<code>libwebkit2gtk-4.1</code>, installed on most desktops), and games the system's OpenGL, X11, and ALSA, as with the tarball.</p>
+<h3 id="prebuilt-packaging">Prebuilt packaging</h3>
+<p>The SDK has no Go toolchain and no source, so its <code>moon build</code> (and <code>moon compile</code>) copies the running <code>moon.exe</code> and stamps the game into it: the boot script and profile go into a short trailer at the end of the file, and on Windows the icon and version info are written into the exe's resources, and the console window is dropped for the <code>release</code> profile. The game runs the same as a compiled one.</p>
+<p>What prebuilt packaging cannot do: build for another OS or architecture, change build tags (<code>-tags enet</code>), or strip a binary that was not already stripped (the SDK's is). Those need Go and the source. <code>MOON_BUILD_PREBUILT=1</code> forces prebuilt packaging in a source tree, to try it.</p>
+<h2 id="the-sdk">The SDK</h2>
+<p><code>scripts\package_sdk.ps1</code> writes <code>dist\moonBASIC-&lt;version&gt;-windows-amd64\</code>, laid out for someone who has never seen moonBASIC:</p>
+<pre><code class="language-text">moonBASIC.exe        the IDE, a GUI program: the one thing to open
+Start Here.html      GETTING_STARTED.md as a page
+LICENSE.txt
+docs\                every page here as HTML, with an index
+examples\  games\
+extras\vscode\       the VS Code extension
+bin\                 moon.exe and moonsls.exe (stripped), the DLLs, Neutralino and its config
+</code></pre>
+<p>The IDE finds its tools in <code>bin\</code> and writes nothing into its own folder: settings go to <code>%AppData%\moonBASIC</code>, the copy of an unsaved tab to <code>%Temp%\moonBASIC</code>, new projects to <code>Documents\moonBASIC Projects</code>. So the SDK runs from anywhere, Program Files included.</p>
+<p>The script also builds each game in <code>games\</code> as a standalone release build with the SDK's own <code>moon.exe</code> (prebuilt, as a user would), adds the game's <code>HOW_TO_PLAY.txt</code>, and zips every folder. It needs Go with MinGW-w64 <code>gcc</code>, Node.js for the IDE frontend, Python with <code>markdown</code> (<code>pip install markdown</code>) for the pages, and <code>ide\bin\neutralino-win_x64.exe</code> (<code>scripts\build_ide.ps1</code> fetches it).</p>
+<h3 id="flags">Flags</h3>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-o dir</code></td>
+<td>Output folder (default <code>build.outputDir</code> from <code>moon.json</code>, else <code>dist</code>)</td>
+</tr>
+<tr>
+<td><code>-os</code>, <code>-arch</code></td>
+<td>Target: <code>windows</code>, <code>linux</code>, <code>darwin</code>; <code>amd64</code>, <code>arm64</code></td>
+</tr>
+<tr>
+<td><code>-tags tags</code></td>
+<td>Go build tags, e.g. <code>enet</code>, <code>nojolt</code></td>
+</tr>
+<tr>
+<td><code>-profile name</code></td>
+<td><code>dev</code> (default), <code>debug</code>, <code>release</code>, or a profile from <code>moon.json</code></td>
+</tr>
+<tr>
+<td><code>-pak</code> / <code>-loose</code></td>
+<td>Assets in <code>&lt;name&gt;.pak</code>, or as loose files, whatever the profile says</td>
+</tr>
+<tr>
+<td><code>-headless</code></td>
+<td>A server build: no window or GL (also <code>-server</code>)</td>
+</tr>
+<tr>
+<td><code>-strict</code></td>
+<td>A missing asset fails the build instead of printing a warning</td>
+</tr>
+<tr>
+<td><code>-name Game</code></td>
+<td>Binary name and the product name in the Windows file properties</td>
+</tr>
+<tr>
+<td><code>-version 1.2.3</code></td>
+<td>File and product version (Windows)</td>
+</tr>
+<tr>
+<td><code>-company Co</code></td>
+<td>Company name (Windows)</td>
+</tr>
+<tr>
+<td><code>-icon icon.png</code></td>
+<td>Application icon (Windows and macOS). On Windows <code>.ico</code> is used as is; <code>.png</code>, <code>.jpg</code>, or <code>.gif</code> is resized to 256, 64, 48, 32, and 16 pixels. On macOS it becomes <code>icon.icns</code> in the <code>.app</code> (an <code>.icns</code> is used as is)</td>
+</tr>
+</tbody>
+</table>
+<p>On Windows the icon and version info go into a resource object (<code>cmd/moon/zz_moonbuild_windows_&lt;arch&gt;.syso</code>) that exists only during the build. Explorer shows them under <strong>Properties → Details</strong>. Other targets ignore <code>-icon</code>.</p>
+<h3 id="profiles">Profiles</h3>
+<table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>Assets</th>
+<th>Binary</th>
+<th>Console window (Windows)</th>
+<th>Other</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dev</code></td>
+<td>Loose: edit a file in <code>dist</code> and run again</td>
+<td>Symbols kept</td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>debug</code></td>
+<td>Loose</td>
+<td>Symbols kept</td>
+<td>Yes</td>
+<td><code>DebugLog</code> prints, as with <code>MOON_DEBUG=1</code></td>
+</tr>
+<tr>
+<td><code>release</code></td>
+<td><code>&lt;name&gt;.pak</code></td>
+<td>Stripped (<code>-s -w -trimpath</code>)</td>
+<td>No (<code>-H windowsgui</code>)</td>
+<td>An error at startup also goes to <code>&lt;name&gt;.log</code> beside the binary</td>
+</tr>
+</tbody>
+</table>
+<p><code>-headless</code> keeps the console in every profile. Flags win over the profile; <code>Assert</code> and the <code>-debug</code> debugger work in every profile.</p>
+<h3 id="pak-files">Pak files</h3>
+<p>A packed build writes <code>&lt;name&gt;.pak</code>, a zip of the assets with their paths (<code>assets/coin.png</code>). At startup the runtime opens <code>&lt;exe name&gt;.pak</code>, else <code>data.pak</code>, from beside the binary, else from the script's folder, with no <code>OpenPak</code> call. A loose file with the same path wins over the pak, so you can drop a fixed file next to a release build, and a <code>data.pak</code> in a project folder works during development too. Scripts are not packed.</p>
+<h3 id="missing-assets">Missing assets</h3>
+<p><code>moon build</code> reads every quoted path with an asset extension in the scripts it packages. A path that does not exist prints <code>moon build: warning: game.mb:12: missing asset "sfx/jump.wav"</code>; with <code>-strict</code> (or <code>"strict": true</code> in the profile) the build stops. Paths after a command that writes a file (<code>SaveScreenshot "shot.png"</code>, <code>SaveSlot</code>, <code>WriteFile</code>, <code>Export*</code>) and comment lines are not counted. Paths outside the game folder (absolute, or starting with <code>../</code>) count as missing: they would not ship.</p>
+<h3 id="moonjson">moon.json</h3>
+<p><code>moon build</code> reads the <code>moon.json</code> in the script's folder or up to three folders above it (<a href="STUDIO.html#moonjson">STUDIO.md</a>). It uses <code>name</code> (binary and product name), <code>assets</code> and <code>scenes</code> (folders to package), and from <code>build</code>: <code>outputDir</code>, <code>icon</code>, <code>version</code>, <code>company</code>, <code>profile</code> (the default profile), and <code>profiles</code>:</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;Star Game&quot;,
+  &quot;build&quot;: {
+    &quot;icon&quot;: &quot;assets/icon.png&quot;,
+    &quot;version&quot;: &quot;1.2.0&quot;,
+    &quot;company&quot;: &quot;Moon Co&quot;,
+    &quot;profile&quot;: &quot;release&quot;,
+    &quot;profiles&quot;: {
+      &quot;release&quot;: { &quot;strict&quot;: true },
+      &quot;server&quot;: { &quot;base&quot;: &quot;release&quot;, &quot;headless&quot;: true, &quot;tags&quot;: &quot;enet&quot; }
+    }
+  }
+}
+</code></pre>
+<p>A profile sets any of <code>pak</code>, <code>strip</code>, <code>console</code>, <code>debug</code>, <code>headless</code>, <code>strict</code> (true or false) and <code>tags</code>. One named like a built-in profile changes it; a new one starts from <code>base</code> (default <code>dev</code>). <code>moon build main.mb -profile server</code> then builds a stripped, packed, console server.</p>
+<h2 id="headless-and-server-builds">Headless and server builds</h2>
+<p><code>moon run -headless game.mb</code> (or <code>MOON_HEADLESS=1</code>) runs a script with no window and no GL context. A <code>-headless</code> build does the same with no flag.</p>
+<ul>
+<li><code>Graphics3D</code>, <code>Graphics2D</code>, and <code>Graphics</code> open no window; <code>GraphicsWidth</code> / <code>GraphicsHeight</code> still return the size you asked for</li>
+<li>Entities, transforms, collisions, physics, timers, files, data, networking, and the ECS run as usual; water keeps its levels and waves for buoyancy</li>
+<li>Drawing, post-processing, shaders, GUI, extra windows, screenshots, the profiler overlay, and audio commands do nothing and return 0. A command that needs a window anyway is skipped with one <code>headless: &lt;command&gt; skipped</code> line on stderr</li>
+<li>No keys or mouse buttons are ever down</li>
+<li><code>Flip</code> paces the loop at 60 frames a second (<code>MOON_HEADLESS_HZ</code> changes it); <code>WaitTimer</code> and <code>Delay</code> sleep. <code>End</code> or <code>EndGraphics</code> stops it</li>
+<li><code>MOON_SMOKE_FRAMES=n</code> stops after n frames with <code>SMOKE frames=n headless</code></li>
+</ul>
+<p>The examples in <code>examples/</code> run headless for 60 frames without a crash.</p>
+<p><code>imgui.ini</code> may appear next to the exe after the first ImGui frame. That is user layout, not a redistributable.</p>
+<h2 id="engine-ide">Engine / IDE</h2>
+<pre><code class="language-text">go build -o moon.exe ./cmd/moon
+go build -o moonsls.exe ./cmd/moonsls
+</code></pre>
+<p>IDE: <code>scripts/build_ide.ps1</code> (Windows). That script builds the frontend and <code>moonbasic.exe</code>. The window is Neutralino (<code>neutralino-win_x64.exe</code> beside the config). Preferences are <code>.ide_settings.json</code> next to the repo or portable folder and are created on first save.</p>
+<h2 id="physics-parity">Physics parity</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Windows</th>
+<th>Linux amd64/arm64, macOS ARM</th>
+<th>Other / <code>-tags nojolt</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rigid bodies + <code>Raycast</code></td>
+<td>Jolt</td>
+<td>Same native Jolt</td>
+<td>Software spheres/boxes</td>
+</tr>
+<tr>
+<td>Cloth</td>
+<td>Jolt soft body</td>
+<td>Jolt soft body</td>
+<td>Verlet</td>
+</tr>
+<tr>
+<td>Joints, grab, CCD, vehicles</td>
+<td>Full</td>
+<td>Same native constraints and vehicles</td>
+<td>Fallback joints + axis sliders</td>
+</tr>
+<tr>
+<td>Mesh / convex / heightfield</td>
+<td>Native cook</td>
+<td>Same native cook</td>
+<td>AABB / slab</td>
+</tr>
+<tr>
+<td>Cylinder</td>
+<td>Jolt <code>CylinderShape</code></td>
+<td>Jolt <code>CylinderShape</code></td>
+<td>Box of the same extents</td>
+</tr>
+<tr>
+<td>Contacts (<code>EntityCollided</code>)</td>
+<td>Native listener. One pair once per step; the point clears when they separate</td>
+<td>Same native listener</td>
+<td>Box and sphere overlap</td>
+</tr>
+<tr>
+<td>Compound / sensor / overlap</td>
+<td>Native compound + CollideShape</td>
+<td>Same native compound</td>
+<td>AABB / sphere</td>
+</tr>
+<tr>
+<td>CharacterVirtual</td>
+<td>Full + inner body</td>
+<td>Full + inner body</td>
+<td>Kinematic helper</td>
+</tr>
+<tr>
+<td><code>ApplyImpulse</code> on rigid bodies</td>
+<td>Native</td>
+<td>Native</td>
+<td>Integrated</td>
+</tr>
+<tr>
+<td>Rotation / torque / buoyancy</td>
+<td>Native</td>
+<td>Native rotated shapes</td>
+<td>Integrated</td>
+</tr>
+<tr>
+<td><code>PhysicsThreads n</code></td>
+<td>Rebuilds Jolt job pool (1–32) + sizes the Go async pool</td>
+<td>Same job pool</td>
+<td>Same</td>
+</tr>
+</tbody>
+</table>
+<h2 id="version">Version</h2>
+<p><code>moon version</code> is <strong>2.1.0</strong>. See <a href="STATUS.html">STATUS.md</a> for Real vs Partial vs not-in-product.</p>
+</main>
+</body>
+</html>

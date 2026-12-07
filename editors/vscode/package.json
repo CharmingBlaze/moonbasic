@@ -2,7 +2,7 @@
   "name": "moonbasic",
   "displayName": "moonBASIC",
   "description": "Language support and LSP client for moonBASIC (.mb)",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "publisher": "moonbasic",
   "engines": { "vscode": "^1.80.0" },
   "categories": ["Programming Languages"],

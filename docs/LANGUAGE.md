@@ -391,7 +391,7 @@ Line numbers are those of the main file. Lines inside `Include` / `Import` files
 
 ## Editor / language server
 
-`moonsls` (also `moon lsp`) is a stdio LSP for `*.mb` files (language id `moonbasic`). The IDE looks for `moonsls.exe` beside the project, and runs games with `moon.exe`.
+`moonsls` (also `moon lsp`) is a stdio LSP for `*.mb` files (language id `moonbasic`). The IDE looks for `moonsls` (`moonsls.exe` on Windows) in its `bin/`, and runs games with `moon`.
 
 ```powershell
 go build -o moon.exe ./cmd/moon

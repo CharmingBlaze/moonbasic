@@ -1,6 +1,6 @@
 # Status
 
-**2.0.0** of this product: Windows game runtime + documented Linux/macOS Jolt subset + portable `moon build`. Not Vulkan (a later renderer replaces this one; do not wrap Vulkan on G3N) or a deferred renderer. FBX skin is clusters and limb translation, not the Autodesk SDK. Crowd avoidance samples velocities the way DetourCrowd does; the Recast C API is not linked.
+**2.1.0** of this product: one game runtime and IDE on Windows, Linux x86_64, and macOS (Apple silicon with Jolt, Intel with fallback physics), with `moon build` for each OS, and an SDK, AppImage, Flatpak, and macOS `.app` from the release workflow. Not Vulkan (a later renderer replaces this one; do not wrap Vulkan on G3N) or a deferred renderer. FBX skin is clusters and limb translation, not the Autodesk SDK. Crowd avoidance samples velocities the way DetourCrowd does; the Recast C API is not linked.
 
 What is wired and what is not. Classic command names still work; 2026 `Set*` / `Get*` aliases are registered on top. For the full engine specification as a checklist, with what is left to build, see [ROADMAP.md](ROADMAP.md).
 

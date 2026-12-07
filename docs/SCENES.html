@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes and prefabs · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="scenes-and-prefabs">Scenes and prefabs</h1>
+<p>A scene file (<code>.scene.json</code>) is a level: every entity with its transform, look, physics, and light, plus the environment around them. The scene editor reads and writes it, and a game loads it with one line:</p>
+<pre><code class="language-basic">Graphics3D(960, 600)
+LoadScene(&quot;levels/forest.scene.json&quot;)
+door = FindEntity(&quot;Door&quot;)
+</code></pre>
+<p>A prefab is a scene file too. An entity of kind <code>prefab</code> places one, with per-entity overrides. Prefabs nest.</p>
+<p><code>SceneSave</code> still writes the older runtime dump (velocities, controllers, joints) for save games, and <code>LoadScene</code> still reads it. This page is about format v2. See <a href="../examples/scene_load.mb">examples/scene_load.mb</a> and <a href="../examples/scenes/demo.scene.json">examples/scenes/demo.scene.json</a>.</p>
+<h2 id="commands">Commands</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SaveScene path$</code></td>
+<td>Write the scene as v2</td>
+</tr>
+<tr>
+<td><code>LoadScene path$ [, additive]</code></td>
+<td>Load a v2 scene. Without <code>additive</code> the scene's entities are freed first and the environment is applied. <code>.mb</code> files run as before; <code>SceneSave</code> dumps are added as before</td>
+</tr>
+<tr>
+<td><code>SavePrefab name$, e</code></td>
+<td>Save <code>e</code> and its children as a prefab, root at the origin. A name with no extension goes to <code>prefabs/name.json</code></td>
+</tr>
+<tr>
+<td><code>InstantiatePrefab(path$ [, x, y, z, parent])</code></td>
+<td>Build a prefab (or any scene file) as an instance and return its root. <code>SpawnPrefab</code>, <code>LoadPrefab</code>, and <code>SceneInstance</code> are the same command</td>
+</tr>
+<tr>
+<td><code>EntityPrefab$(e)</code></td>
+<td>The prefab an instance root came from, or ""</td>
+</tr>
+<tr>
+<td><code>FindEntity(name$)</code></td>
+<td>First entity with that name (any case)</td>
+</tr>
+<tr>
+<td><code>FindEntityByTag(tag$ [, n])</code> / <code>CountEntitiesByTag(tag$)</code></td>
+<td>Tagged entities, the nth from 1</td>
+</tr>
+<tr>
+<td><code>EntityTag$(e [, n])</code> / <code>EntityTags$(e)</code> / <code>EntityHasTag(e, tag$)</code></td>
+<td>Read tags</td>
+</tr>
+<tr>
+<td><code>SetEntityTag e, tags$</code> / <code>AddEntityTag e, tag$</code> / <code>RemoveEntityTag e, tag$</code></td>
+<td>Change tags (comma separated)</td>
+</tr>
+<tr>
+<td><code>EntityUID$(e)</code> / <code>EntityByUID(uid$)</code></td>
+<td>Stable uid, made on first use and kept by save and load</td>
+</tr>
+<tr>
+<td><code>EntityScript$(e)</code> / <code>SetEntityScript e, s$</code></td>
+<td>A free-form string the game reads, saved with the entity</td>
+</tr>
+</tbody>
+</table>
+<p>Paths in <code>src</code> (meshes, textures, prefabs) are as written. A prefab <code>src</code> is looked up next to the file that names it, then next to the script, then in <code>prefabs/</code>; <code>.prefab.json</code> and <code>.json</code> are tried when there is no extension.</p>
+<h2 id="the-file">The file</h2>
+<pre><code class="language-json">{
+  &quot;version&quot;: 2,
+  &quot;environment&quot;: {
+    &quot;ambient&quot;: [70, 76, 92], &quot;ambientIntensity&quot;: 1,
+    &quot;clear&quot;: [24, 28, 40],
+    &quot;fog&quot;: {&quot;mode&quot;: &quot;linear&quot;, &quot;color&quot;: [120, 130, 150], &quot;near&quot;: 25, &quot;far&quot;: 120, &quot;density&quot;: 0.02},
+    &quot;sky&quot;: &quot;default&quot;,
+    &quot;ibl&quot;: {&quot;on&quot;: true, &quot;intensity&quot;: 1},
+    &quot;sun&quot;: [-0.35, 0.62, 0.7],
+    &quot;quality&quot;: &quot;high&quot;,
+    &quot;post&quot;: {&quot;on&quot;: true, &quot;tonemap&quot;: &quot;neutral&quot;, &quot;exposure&quot;: 1.1, &quot;bloom&quot;: 0.25, &quot;lut&quot;: &quot;warm&quot;, &quot;lutAmount&quot;: 0.5}
+  },
+  &quot;entities&quot;: [
+    {&quot;uid&quot;: &quot;cam&quot;, &quot;name&quot;: &quot;Camera&quot;, &quot;kind&quot;: &quot;camera&quot;, &quot;pos&quot;: [0, 6, -14], &quot;rot&quot;: [18, 0, 0],
+     &quot;camera&quot;: {&quot;fov&quot;: 60, &quot;near&quot;: 0.1, &quot;far&quot;: 1000, &quot;active&quot;: true, &quot;clear&quot;: [24, 28, 40]}},
+    {&quot;uid&quot;: &quot;sun&quot;, &quot;kind&quot;: &quot;light&quot;, &quot;rot&quot;: [50, 35, 0],
+     &quot;light&quot;: {&quot;type&quot;: &quot;directional&quot;, &quot;color&quot;: [255, 244, 228], &quot;intensity&quot;: 1.2, &quot;shadows&quot;: true}},
+    {&quot;uid&quot;: &quot;crate1&quot;, &quot;name&quot;: &quot;Crate&quot;, &quot;tags&quot;: [&quot;crate&quot;], &quot;script&quot;: &quot;kick=4&quot;, &quot;kind&quot;: &quot;cube&quot;,
+     &quot;pos&quot;: [-1, 4, -2], &quot;rot&quot;: [0, 20, 0], &quot;scale&quot;: [0.5, 0.5, 0.5], &quot;visible&quot;: true,
+     &quot;color&quot;: [170, 120, 70, 255],
+     &quot;material&quot;: {&quot;pbr&quot;: true, &quot;metallic&quot;: 0, &quot;roughness&quot;: 0.7, &quot;textures&quot;: {&quot;albedo&quot;: &quot;assets/stone.png&quot;}},
+     &quot;body&quot;: {&quot;type&quot;: &quot;dynamic&quot;, &quot;shape&quot;: &quot;box&quot;, &quot;size&quot;: [0.5, 0.5, 0.5], &quot;mass&quot;: 2, &quot;friction&quot;: 0.6}},
+    {&quot;uid&quot;: &quot;lampR&quot;, &quot;kind&quot;: &quot;prefab&quot;, &quot;src&quot;: &quot;lamp.prefab.json&quot;, &quot;pos&quot;: [5, 1.2, 5],
+     &quot;overrides&quot;: {&quot;glow&quot;: {&quot;light&quot;: {&quot;color&quot;: [130, 180, 255]}}, &quot;bulb&quot;: {&quot;color&quot;: [170, 200, 255, 255]}}}
+  ]
+}
+</code></pre>
+<p>Colours are 0–255. Transforms are local to the parent, in Blitz axes (+Z forward) and degrees: <code>rot</code> is pitch, yaw, roll. Missing fields keep the default of a fresh entity, so a hand-written file can be short.</p>
+<h3 id="entity-fields">Entity fields</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uid</code></td>
+<td>Stable id, unique in the scene. Kept by save and load; made when missing. Instance members have <code>"&lt;instance uid&gt;/&lt;prefab uid&gt;"</code></td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>EntityName$</code></td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>List of strings (<code>EntityTag$</code>, <code>FindEntityByTag</code>)</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>cube</code> <code>sphere</code> <code>cylinder</code> <code>cone</code> <code>plane</code> <code>quad</code> <code>disk</code> <code>torus</code> <code>capsule</code> <code>pyramid</code> <code>wedge</code> <code>tube</code> <code>pivot</code> <code>mesh</code> <code>light</code> <code>camera</code> <code>arealight</code> <code>prefab</code>. Missing is <code>cube</code>, as in old dumps</td>
+</tr>
+<tr>
+<td><code>src</code></td>
+<td>Mesh file for <code>mesh</code>, scene file for <code>prefab</code></td>
+</tr>
+<tr>
+<td><code>parent</code></td>
+<td>uid of the parent. Rows may come in any order</td>
+</tr>
+<tr>
+<td><code>pos</code> <code>rot</code> <code>scale</code></td>
+<td>Local transform</td>
+</tr>
+<tr>
+<td><code>visible</code></td>
+<td>Shown or hidden</td>
+</tr>
+<tr>
+<td><code>color</code></td>
+<td><code>[r, g, b, a]</code> tint (<code>EntityColor</code>, <code>EntityAlpha</code>)</td>
+</tr>
+<tr>
+<td><code>material</code></td>
+<td>See below (mesh kinds)</td>
+</tr>
+<tr>
+<td><code>body</code></td>
+<td>See below</td>
+</tr>
+<tr>
+<td><code>light</code></td>
+<td><code>type</code> (<code>directional</code> <code>point</code> <code>spot</code> <code>ambient</code>), <code>color</code>, <code>intensity</code>, <code>range</code> (point, spot), <code>cone</code> <code>[inner, outer]</code> degrees (spot), <code>shadows</code></td>
+</tr>
+<tr>
+<td><code>area</code></td>
+<td>Area light: <code>size</code> <code>[w, h]</code>, <code>color</code>, <code>intensity</code>, <code>range</code> (0 unlimited), <code>twoSided</code></td>
+</tr>
+<tr>
+<td><code>camera</code></td>
+<td><code>fov</code>, <code>near</code>, <code>far</code>, <code>active</code>, <code>clear</code> (the clear colour, with the active camera)</td>
+</tr>
+<tr>
+<td><code>script</code></td>
+<td>Any string. The engine stores it; the game reads it with <code>EntityScript$</code></td>
+</tr>
+<tr>
+<td><code>overrides</code></td>
+<td>Prefab only: per-member property overrides</td>
+</tr>
+</tbody>
+</table>
+<h3 id="material">Material</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pbr</code></td>
+<td>PBR (<code>SetMaterialPBR</code>) or the default lit material</td>
+</tr>
+<tr>
+<td><code>metallic</code> <code>roughness</code> <code>ao</code></td>
+<td>0–1</td>
+</tr>
+<tr>
+<td><code>emissive</code></td>
+<td><code>[r, g, b]</code>, 0–255; can go above 255 for bloom</td>
+</tr>
+<tr>
+<td><code>shading</code></td>
+<td><code>pbr</code>, <code>unlit</code>, or <code>toon</code> (<code>SetMaterialShading</code>)</td>
+</tr>
+<tr>
+<td><code>toon</code></td>
+<td><code>{"bands", "rim", "spec"}</code> (<code>SetToon</code>)</td>
+</tr>
+<tr>
+<td><code>ibl</code></td>
+<td>-1 world default, 0 off, 1 on</td>
+</tr>
+<tr>
+<td><code>fx</code></td>
+<td><code>EntityFX</code> flags: 1 fullbright, 8 no fog, 16 two-sided</td>
+</tr>
+<tr>
+<td><code>textures</code></td>
+<td>Paths for <code>albedo</code>, <code>normal</code>, <code>metalRough</code>, <code>emissive</code>, <code>ao</code></td>
+</tr>
+<tr>
+<td><code>castShadows</code> <code>receiveShadows</code></td>
+<td><code>EntityCastShadow</code>, <code>EntityReceiveShadow</code></td>
+</tr>
+</tbody>
+</table>
+<p>Only fields that differ from the entity's current material are applied, so a loaded glTF keeps its own materials unless the file changes them.</p>
+<h3 id="body">Body</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td><code>none</code>, <code>static</code>, <code>kinematic</code>, or <code>dynamic</code> (the default)</td>
+</tr>
+<tr>
+<td><code>shape</code></td>
+<td><code>box</code>, <code>sphere</code>, <code>capsule</code>, <code>cylinder</code>, <code>mesh</code> (static triangle mesh), <code>convex</code>, <code>compound</code> (the children's colliders), or <code>auto</code> (box or sphere sized from the mesh, as <code>Collide</code>)</td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td>Half extents <code>[x, y, z]</code>. Capsule and cylinder use <code>y</code> as the half height</td>
+</tr>
+<tr>
+<td><code>radius</code></td>
+<td>Sphere, capsule, and cylinder radius</td>
+</tr>
+<tr>
+<td><code>mass</code></td>
+<td>kg, dynamic bodies</td>
+</tr>
+<tr>
+<td><code>friction</code> <code>restitution</code></td>
+<td>Surface</td>
+</tr>
+<tr>
+<td><code>layer</code></td>
+<td><code>SetCollisionLayer</code></td>
+</tr>
+<tr>
+<td><code>sensor</code></td>
+<td>Reports contacts without colliding</td>
+</tr>
+<tr>
+<td><code>material</code></td>
+<td>A physics material name (<code>SetMaterial e, "ice"</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The body is built where the entity ends up after parenting, so a body inside a prefab lands with the instance.</p>
+<h3 id="environment">Environment</h3>
+<p><code>ambient</code> and <code>ambientIntensity</code>, <code>clear</code>, <code>fog</code> (<code>mode</code> is <code>off</code>, <code>linear</code>, <code>exp</code>, or <code>exp2</code>), <code>sky</code> (a <code>SetSkyPreset</code> name) or <code>skybox</code> (a <code>CreateSkyBox</code> path prefix), <code>ibl</code>, <code>sun</code> (<code>SetSunDirection</code>), <code>quality</code> (<code>low</code>, <code>medium</code>, <code>high</code>, <code>ultra</code>, <code>auto</code>), and <code>post</code> (<code>on</code>, <code>tonemap</code> <code>reinhard</code>/<code>neutral</code>/<code>aces</code>/<code>none</code>, <code>exposure</code>, <code>bloom</code>, <code>lut</code>, <code>lutAmount</code>). An additive load leaves the environment alone.</p>
+<h2 id="prefabs">Prefabs</h2>
+<p>A prefab file is a scene file whose rows are one entity and its children. <code>SavePrefab</code> writes the root at the origin; the instance's own <code>pos</code>, <code>rot</code>, and <code>scale</code> place it.</p>
+<pre><code class="language-json">{&quot;version&quot;: 2, &quot;prefab&quot;: true, &quot;entities&quot;: [
+  {&quot;uid&quot;: &quot;post&quot;, &quot;name&quot;: &quot;Lamp&quot;, &quot;kind&quot;: &quot;cylinder&quot;, &quot;scale&quot;: [0.12, 1.2, 0.12],
+   &quot;body&quot;: {&quot;type&quot;: &quot;static&quot;, &quot;shape&quot;: &quot;cylinder&quot;, &quot;size&quot;: [0.12, 1.2, 0.12], &quot;radius&quot;: 0.12}},
+  {&quot;uid&quot;: &quot;bulb&quot;, &quot;kind&quot;: &quot;sphere&quot;, &quot;parent&quot;: &quot;post&quot;, &quot;pos&quot;: [0, 1.05, 0]},
+  {&quot;uid&quot;: &quot;glow&quot;, &quot;kind&quot;: &quot;light&quot;, &quot;parent&quot;: &quot;post&quot;, &quot;pos&quot;: [0, 1.3, 0], &quot;light&quot;: {&quot;type&quot;: &quot;point&quot;, &quot;range&quot;: 9}}
+]}
+</code></pre>
+<p>Instancing it as <code>lampR</code> makes entities with uids <code>lampR</code> (the root), <code>lampR/bulb</code>, and <code>lampR/glow</code>. A file with several root rows gets a pivot as its root.</p>
+<h3 id="overrides">Overrides</h3>
+<p><code>overrides</code> maps a member's uid inside the prefab to the fields that change:</p>
+<pre><code class="language-json">{&quot;uid&quot;: &quot;lampR&quot;, &quot;kind&quot;: &quot;prefab&quot;, &quot;src&quot;: &quot;lamp.prefab.json&quot;, &quot;pos&quot;: [5, 1.2, 5],
+ &quot;overrides&quot;: {
+   &quot;bulb&quot;: {&quot;color&quot;: [170, 200, 255, 255]},
+   &quot;glow&quot;: {&quot;light&quot;: {&quot;color&quot;: [130, 180, 255]}},
+   &quot;.&quot;: {&quot;material&quot;: {&quot;metallic&quot;: 0.2}},
+   &quot;lamp2/bulb&quot;: {&quot;scale&quot;: [2, 2, 2]},
+   &quot;glow2&quot;: {&quot;deleted&quot;: true}
+ }}
+</code></pre>
+<ul>
+<li><code>"."</code> is the root. Its <code>name</code>, <code>tags</code>, <code>script</code>, <code>visible</code>, and transform are on the instance row itself.</li>
+<li><code>"a/b"</code> is member <code>b</code> of the nested prefab instance <code>a</code>.</li>
+<li><code>{"deleted": true}</code> removes that member.</li>
+<li>A field set to <code>null</code> clears it (a body, tags, the script).</li>
+</ul>
+<p><code>SaveScene</code> writes an instance as its reference, never a copy: the overrides are what differs from the prefab file at load time, so a change to the prefab file reaches every instance next load. Entities added under a member are saved as ordinary rows with that member's uid as <code>parent</code>.</p>
+<h3 id="nested-prefabs-and-variants">Nested prefabs and variants</h3>
+<p>A prefab row may appear inside a prefab file, to any depth. A prefab that includes itself, directly or through others, stops with an error at the repeat; the rest of the scene loads. A missing prefab becomes an empty pivot that keeps its <code>src</code> and <code>overrides</code>, so saving does not lose it.</p>
+<p>A variant is a prefab file whose root row is itself a prefab instance with overrides, for example a blue lamp:</p>
+<pre><code class="language-json">{&quot;version&quot;: 2, &quot;entities&quot;: [
+  {&quot;uid&quot;: &quot;v&quot;, &quot;kind&quot;: &quot;prefab&quot;, &quot;src&quot;: &quot;lamp&quot;, &quot;overrides&quot;: {&quot;bulb&quot;: {&quot;color&quot;: [0, 0, 255, 255]}}}
+]}
+</code></pre>
+<p><code>SavePrefab</code> of an instance root writes exactly this.</p>
+<h2 id="go-api-editor">Go API (editor)</h2>
+<p>The scene editor in <code>internal/runtime</code> calls these on <code>*World</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entityJSON(id int) map[string]any</code></td>
+<td>One entity as v2 JSON (an instance root as its reference and overrides); nil if the format cannot hold it</td>
+</tr>
+<tr>
+<td><code>applyEntityJSON(m map[string]any, keepUID bool) (int, error)</code></td>
+<td>With <code>keepUID</code> and a uid in the scene: update that entity in place to match <code>m</code> (same id; missing tags, script, or body are cleared), for undo and redo. A changed kind, mesh <code>src</code>, light type, or prefab <code>src</code> rebuilds it under the same uid, keeps its other children, and returns the new id. Otherwise it creates a new entity (a fresh uid without <code>keepUID</code>)</td>
+</tr>
+<tr>
+<td><code>sceneV2() map[string]any</code></td>
+<td>The whole scene document</td>
+</tr>
+<tr>
+<td><code>loadSceneV2(root map[string]any, additive bool) error</code></td>
+<td>Build a document (v1 dumps go through the old loader). Missing assets and prefab errors come back joined; the rest still loads</td>
+</tr>
+<tr>
+<td><code>entityByUID(uid string) int</code></td>
+<td>Entity id, or 0</td>
+</tr>
+<tr>
+<td><code>entityUID(id int) string</code></td>
+<td>The uid, made on first use</td>
+</tr>
+</tbody>
+</table>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Primitives load at their default size (<code>CreateCube</code>'s 2 m cube, a 20 m plane, …); the size a script gave <code>CreateBox(w, h, d)</code> or <code>CreateSphere(segments)</code> is not stored. Use <code>scale</code>.</li>
+<li>Terrain, water, particles, cloth, ropes, sprites, joints, and controllers are not written. <code>SceneSave</code> still keeps joints and controllers.</li>
+<li>A dynamic body's rotation is saved from the entity's pitch, yaw, and roll, which the physics step does not update.</li>
+<li>A member's <code>kind</code> or <code>src</code> cannot be overridden; replace the member instead.</li>
+</ul>
+</main>
+</body>
+</html>

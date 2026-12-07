@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics (3D) · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="physics-3d">Physics (3D)</h1>
+<p>Three backends, one set of commands. <code>PhysicsBackend$()</code> / <code>GetPhysicsBackend$()</code> is <code>"jolt"</code> or <code>"fallback"</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>When</th>
+<th>What you actually get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native Jolt</td>
+<td>Windows, Linux amd64/arm64, or macOS ARM, without <code>-tags nojolt</code> or <code>-tags joltgo</code></td>
+<td>Native velocity, rotated shapes, constraints, vehicles, cloth, grab, and <code>LinearCast</code> CCD. <code>PhysicsBackend$()</code> is <code>"jolt"</code></td>
+</tr>
+<tr>
+<td>jolt-go subset</td>
+<td>Linux amd64/arm64 or macOS ARM with <code>-tags joltgo</code></td>
+<td>Same command names. Linear velocity, bounce, joints, and rotated hulls are a software layer on jolt-go. <code>PhysicsBackend$()</code> is still <code>"jolt"</code></td>
+</tr>
+<tr>
+<td>Software</td>
+<td><code>-tags nojolt</code>, or any other OS/arch</td>
+<td>Sphere and box overlap. <code>PhysicsBackend$()</code> is <code>"fallback"</code></td>
+</tr>
+</tbody>
+</table>
+<p>The default build on Linux amd64/arm64 and macOS ARM compiles the same native files as Windows (<code>internal/phys3d/jolt_*_native.go</code>). Rows later in this page that split "Windows" from "Linux/macOS" describe <code>-tags joltgo</code> and the software fallback. On the default build, use the Windows column.</p>
+<p>Print <code>PhysicsBackend$()</code> when a sample depends on a native joint, vehicle, or cloth sheet.</p>
+<p><code>Flip</code> steps the world once when you have not already called <code>UpdateWorld</code> this frame. Calling both still steps once. Handles are the same integers as <code>CreateCube</code> / <code>CreateSphere</code> after you attach a body.</p>
+<h2 id="beginner-path">Beginner path</h2>
+<p><code>Collide</code> sizes a box from the mesh (a sphere if the mesh is a sphere). <code>STATIC</code> is frozen, <code>KINEMATIC</code> is moved by you, <code>DYNAMIC</code> falls. Mass comes from the volume unless you pass one. <code>SetPhysicsMaterial</code> (or <code>SetMaterial</code> with a name) sets friction, bounce, and damping together. <code>CreateFPSController</code> / <code>CreateTPSController</code> are the person; <code>CreateCharacterController</code> is the expert capsule.</p>
+<p><code>STATIC</code> = 0, <code>KINEMATIC</code> = 1, <code>DYNAMIC</code> = 2. Ground: <code>ON_GROUND</code> = 0, <code>GROUND_STEEP</code> = 1, <code>GROUND_UNSUPPORTED</code> = 2, <code>IN_AIR</code> = 3. Those are the same integers <code>CreateBodyBox</code> and <code>GetCharacterGroundState</code> already use. On <code>CreateBodyBox</code>, a bare <code>DYNAMIC</code> with no following mass is 2 kg, because that slot is also the mass. <code>Collide(mesh, DYNAMIC)</code> uses the volume instead. <code>Collide(mesh, DYNAMIC, 8)</code> forces 8 kg.</p>
+<p>Materials: <code>ice</code>, <code>glass</code>, <code>rubber</code>, <code>wood</code>, <code>metal</code>, <code>stone</code> (<code>concrete</code>), <code>plastic</code>, <code>bouncy</code> (<code>ball</code>), <code>default</code>.</p>
+<pre><code class="language-basic">Print PhysicsBackend$()
+Graphics3D(960, 540, 0, 2)
+cam = CreateCamera()
+Entity.SetPos(cam, 0, 6, -14)
+CreateLight()
+
+ground = CreateCube()
+SetScale(ground, 10, 0.2, 10)
+Entity.SetPos(ground, 0, 0, 8)
+Collide(ground, STATIC)
+
+ball = CreateSphere()
+Entity.SetPos(ball, 0, 6, 8)
+Collide(ball)
+SetPhysicsMaterial(ball, &quot;rubber&quot;)
+
+frames = 0
+While 1
+    frames = frames + 1
+    If Input.KeyHit(KEY_SPACE) Then ApplyImpulse(ball, 0, 8, 0)
+    RenderWorld
+    Flip
+    If frames &gt; 8 And Input.KeyHit(KEY_ESCAPE) Then End
+Wend
+</code></pre>
+<p><code>Raycast</code> still returns an entity id and fills <code>PickedX/Y/Z</code> plus <code>GetRayNormalX/Y/Z</code> and <code>GetRayFraction</code>. <code>RaycastHit</code> returns a <code>RayHit</code> (<code>entity</code>, <code>x</code>, <code>y</code>, <code>z</code>, <code>nx</code>, <code>ny</code>, <code>nz</code>, <code>fraction</code>, <code>hit</code>) and does not touch <code>Picked*</code>. <code>RaycastAll</code> returns an array of those hits (closest first).</p>
+<p>Experts keep <code>CreateBodyBox</code>, <code>CreateBodyMesh</code>, <code>CreateBodyConvex</code>, layers, CCD, motors, and <code>OptimizePhysics</code>. <code>Collide</code> returns the same entity id those commands use, and <code>SetFriction</code> after <code>SetPhysicsMaterial</code> overrides that one channel.</p>
+<p>Quit loops: <code>While Not Input.KeyDown(1)</code> works after the first-frame Escape fix. Still put <code>Flip</code> in the loop. Demos use <code>While 1</code> + <code>Flip</code> + <code>If frames &gt; 8 And Input.KeyHit(KEY_ESCAPE) Then End</code> so a phantom Esc cannot close the window on frame 0.</p>
+<h2 id="bodies">Bodies</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateBodyBox(e, hx, hy, hz [, mass])</code></td>
+<td>Box. <code>mass</code> 0 = static. Same handle as the mesh.</td>
+</tr>
+<tr>
+<td><code>CreateBodySphere(e, r [, mass])</code></td>
+<td>Sphere</td>
+</tr>
+<tr>
+<td><code>CreateBodyCapsule(e, halfH, r [, mass])</code></td>
+<td>Capsule. Alias <code>CreateRigidBodyCapsule</code> / <code>BodyCapsule</code></td>
+</tr>
+<tr>
+<td><code>CreateBodyCylinder(e, halfH, r [, motion, mass])</code></td>
+<td>Y-aligned cylinder collider (Jolt <code>CylinderShape</code>). <code>halfH</code> is half the <strong>shaft</strong> height, not <code>CreateCylinder</code>’s full visual height. Trailing args match <code>CreateBodyBox</code>: <code>0</code> static, <code>1</code> kinematic, else dynamic (that number is mass unless a fifth arg is mass). Alias <code>CreateRigidBodyCylinder</code>. Linux/macOS Jolt cooks a 12-sided convex hull of the shaft. Fallback uses a box of the same extents.</td>
+</tr>
+<tr>
+<td><code>CreateBodyConvex(e [, motion, mass])</code></td>
+<td>Convex hull from the mesh’s world triangles, stored in local space at the entity pose. At most <strong>96</strong> unique points (1/50 m grid). Needs a mesh (<code>CreateCone</code>, <code>LoadMesh</code>, …). Same motion/mass trailing args as the box. Aliases <code>CreateConvexHull</code> / <code>CreateConvexBody</code> / <code>CreateRigidBodyConvex</code>. If hull cook fails, the backend falls back to an AABB box.</td>
+</tr>
+<tr>
+<td><code>CreateBodyCompound(e [, motion, mass])</code></td>
+<td>One actor from the parent mesh plus <strong>child</strong> meshes/colliders (local offsets). Child rigid bodies are removed. Alias <code>CreateCompoundBody</code>. Windows Jolt cooks a native compound. Linux/macOS Jolt cooks a convex hull of the child AABBs. Fallback uses a combined AABB box.</td>
+</tr>
+<tr>
+<td><code>CreateHitbox(e, hx,hy,hz [, motion])</code></td>
+<td>Query-only sensor (same as <code>CreateSensor</code>) tagged for green debug draw. Alias <code>CreateQueryBox</code>.</td>
+</tr>
+<tr>
+<td><code>CreateBody(e [, shape, dyn])</code></td>
+<td><code>shape</code> 2 = box, else sphere</td>
+</tr>
+<tr>
+<td><code>ActivateBody e</code></td>
+<td>Wake (<code>BodyWake</code> / <code>WakeBody</code>)</td>
+</tr>
+<tr>
+<td><code>BodySleep e</code> / <code>SleepBody e</code></td>
+<td>Deactivate</td>
+</tr>
+<tr>
+<td><code>SetBodyMass e, n</code></td>
+<td>Mass</td>
+</tr>
+<tr>
+<td><code>SetBodyVelocity e, x, y, z</code> / <code>SetVelocity</code></td>
+<td>Linear velocity</td>
+</tr>
+<tr>
+<td><code>GetBodyVelocityX/Y/Z(e)</code></td>
+<td>Components</td>
+</tr>
+<tr>
+<td><code>SetBodyAngularVelocity e, x, y, z</code></td>
+<td>Spin</td>
+</tr>
+<tr>
+<td><code>GetBodyAngularVelocityX/Y/Z(e)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>SetBodyRotation e, pitch, yaw, roll</code></td>
+<td>Degrees; writes Jolt + the mesh</td>
+</tr>
+<tr>
+<td><code>GetBodyPitch(e)</code> / <code>GetBodyYaw</code> / <code>GetBodyRoll</code></td>
+<td>After <code>UpdateWorld</code>, from the synced pose</td>
+</tr>
+<tr>
+<td><code>SetGravity x, y, z</code> / <code>GetGravityX/Y/Z()</code></td>
+<td>World gravity (default 0, −9.81, 0)</td>
+</tr>
+<tr>
+<td><code>SetGravityScale e, n</code></td>
+<td>0 = no gravity (spaceship). Jolt <code>SetGravityFactor</code>. <code>GetGravityScale(e)</code></td>
+</tr>
+<tr>
+<td><code>SetRestitution e, n</code> / <code>SetFriction e, n</code> / <code>SetLinearDamping e, n</code></td>
+<td>Material / drag. Restitution default 0.35 on fallback primitives; Linux bounce is a ray kick. <code>SetFriction</code> also feeds Linux software linear damping. Matching <code>Get*</code> commands.</td>
+</tr>
+<tr>
+<td><code>SetBodyCCD e, on</code> / <code>SetCCD e, on</code> / <code>GetCCD(e)</code></td>
+<td>Windows: Jolt <code>MotionQuality::LinearCast</code>. Linux/macOS and fallback: ray sweep from last pose so fast bodies do not skip thin walls. Returns 1 if the body exists.</td>
+</tr>
+<tr>
+<td><code>Raycast(x,y,z, dx,dy,dz)</code></td>
+<td>Jolt <code>CastRay</code> (hit entity + <code>PickedX/Y/Z</code>). Fallback: sphere + box AABB</td>
+</tr>
+<tr>
+<td><code>ShapeCast(hx,hy,hz, x,y,z, dx,dy,dz)</code></td>
+<td>Sweep a box; hit entity + <code>PickedX/Y/Z</code></td>
+</tr>
+<tr>
+<td><code>OverlapSphere(x,y,z, r)</code> / <code>OverlapPoint(x,y,z)</code></td>
+<td>First overlapping body (sensors included)</td>
+</tr>
+<tr>
+<td><code>Explode x,y,z, r, imp</code></td>
+<td>Overlap all dynamics in the sphere and apply falloff impulse. Alias <code>AreaDamage</code>.</td>
+</tr>
+<tr>
+<td><code>CreateBodyMesh(e)</code></td>
+<td>Static mesh collider from the entity’s triangles (world space). Windows Jolt also enables enhanced internal-edge removal. Linux/macOS uses jolt-go <code>CreateMesh</code>.</td>
+</tr>
+<tr>
+<td><code>CreateBodyHeightField(e [, n])</code></td>
+<td>Static height field from the current terrain (<code>n</code> samples on a side, power of two, default 64). Linux/macOS cooks that grid as a triangle mesh.</td>
+</tr>
+<tr>
+<td><code>CreateSensor(e, hx,hy,hz [, motion])</code></td>
+<td>Trigger volume (no contact force). It still appears in <code>EntityCollided</code>. Default motion = kinematic. Linux/macOS Jolt sets the sensor flag at create; <code>SetBodySensor</code> rebuilds a sphere of the same radius. Fallback reports the overlap and does not shove.</td>
+</tr>
+<tr>
+<td><code>EnablePhysicsDebug [on]</code></td>
+<td>Collider shapes as their real shape (cyan dynamic, blue asleep, orange kinematic, grey static, green sensors), contact points and normals, velocity arrows and joint anchors. <code>SetPhysicsDebug flags</code> picks them (1 shapes, 2 contacts, 4 velocity, 8 joints). See <a href="DEBUG.html">DEBUG.md</a>.</td>
+</tr>
+<tr>
+<td><code>SetCollisionLayer e, layer</code></td>
+<td>Layer 0–31 (default 0).</td>
+</tr>
+<tr>
+<td><code>SetLayerCollides a, b, on</code></td>
+<td>Whether two layers generate contacts (default all collide). Pairwise <code>DisableBodyCollision</code> still exists.</td>
+</tr>
+<tr>
+<td><code>SetBodySensor e, on</code></td>
+<td>Toggle sensor on an existing body</td>
+</tr>
+<tr>
+<td><code>OptimizePhysics()</code></td>
+<td>Rebuild Jolt’s broadphase after spawning many bodies (<code>OptimizeBroadPhase</code> / <code>RebuildBroadPhase</code>)</td>
+</tr>
+<tr>
+<td><code>PhysicsThreads n</code></td>
+<td>Windows Jolt <code>JobSystemThreadPool</code> size (1–32) and the Go job pool used by <code>PhysicsAsync</code>. Call before a lot of <code>JobSubmit</code> if you already started the pool. Linux/macOS Jolt: Go pool only</td>
+</tr>
+</tbody>
+</table>
+<p><code>CreateRigidBodyBox</code> is an alias of <code>CreateBodyBox</code>.</p>
+<pre><code class="language-basic">Graphics3D(960, 540, 0, 2)
+cam = CreateCamera()
+Entity.SetPos(cam, 0, 6, -14)
+CreateLight()
+
+ground = CreateCube()
+SetScale(ground, 10, 0.2, 10)
+Entity.SetPos(ground, 0, 0, 8)
+CreateBodyBox(ground, 10, 0.2, 10, 0)
+
+ball = CreateSphere()
+Entity.SetPos(ball, 0, 6, 8)
+CreateBodySphere(ball, 1, 1)
+SetBodyCCD(ball, True)
+
+frames = 0
+While 1
+    frames = frames + 1
+    If Input.KeyHit(KEY_SPACE) Then ApplyImpulse(ball, 0, 8, 0)
+    UpdateWorld
+    RenderWorld
+    Flip
+    If frames &gt; 8
+        If Input.KeyHit(KEY_ESCAPE) Then End
+    EndIf
+Wend
+</code></pre>
+<p>See <code>examples/jolt_drop.mb</code>, <code>examples/physics_body.mb</code>, <code>examples/physics_pile.mb</code>, <code>examples/grab_beam.mb</code>.</p>
+<h2 id="forces">Forces</h2>
+<p>World-space unless the name says Local. Jolt uses native <code>AddImpulse</code> / <code>AddForce</code> / <code>AddTorque</code>. Fallback integrates the same numbers.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ApplyImpulse e, x, y, z</code></td>
+<td>Instant Δv at center of mass</td>
+</tr>
+<tr>
+<td><code>ApplyForce e, x, y, z</code></td>
+<td>Force this step (center)</td>
+</tr>
+<tr>
+<td><code>ApplyTorque e, x, y, z</code></td>
+<td>Angular shove</td>
+</tr>
+<tr>
+<td><code>ApplyForceAtPosition e, fx,fy,fz, px,py,pz</code></td>
+<td>Force at a world point (boats, levers)</td>
+</tr>
+<tr>
+<td><code>ApplyLocalImpulse e, lx, ly, lz</code></td>
+<td>Impulse in the body’s axes (+Z is forward)</td>
+</tr>
+<tr>
+<td><code>ApplyBuoyancy e [, waterY, scale]</code></td>
+<td>Jolt <code>ApplyBuoyancyImpulse</code> against a water plane. Omit <code>waterY</code> to use <code>WaterHeight(x,z)</code> (slope from nearby samples). <code>scale</code> 1 ≈ body density matches water. Fluid velocity comes from <code>SetWaterFlow</code>.</td>
+</tr>
+<tr>
+<td><code>SetWaterFlow vx, vy, vz</code></td>
+<td>Current in <code>ApplyBuoyancy</code> / auto water volume.</td>
+</tr>
+<tr>
+<td><code>SetBuoyancyFactor e, n</code></td>
+<td>Per-body float/sink. <code>0</code> = auto 1.1 when submerged; negative = off.</td>
+</tr>
+<tr>
+<td><code>CreateCloth w, h [, nx, ny, pin]</code></td>
+<td>Jolt XPBD sheet on Windows; Verlet sheet on Linux/macOS Jolt and fallback. Pin bits: 1 top, 2 bottom, 4 left, 8 right. <code>SetClothWind e, n</code>.</td>
+</tr>
+<tr>
+<td><code>OffsetCenterOfMass e, x, y, z</code></td>
+<td>Wrap the collider so mass sits at an offset (vehicles drop COM by default).</td>
+</tr>
+<tr>
+<td><code>SetGravityScale e, n</code></td>
+<td>0 = no gravity. <code>GetGravityScale(e)</code></td>
+</tr>
+<tr>
+<td><code>SetRestitution e, n</code></td>
+<td>Bounce. Default <strong>0.35</strong> on fallback box/sphere/capsule. <code>0</code> = no bounce. Windows Jolt writes the body material. Linux/macOS Jolt stores <code>n</code> and kicks upward after a downward ray hits another body. <code>GetRestitution(e)</code> is last Set (fallback also returns the create default).</td>
+</tr>
+<tr>
+<td><code>SetLinearDamping e, n</code></td>
+<td>Linear drag. <code>GetLinearDamping(e)</code></td>
+</tr>
+<tr>
+<td><code>SetAngularDamping e, n</code></td>
+<td>Spin drag. <code>GetAngularDamping(e)</code></td>
+</tr>
+<tr>
+<td><code>SetFriction e, n</code></td>
+<td>Friction. <code>GetFriction(e)</code></td>
+</tr>
+<tr>
+<td><code>GetMass(e)</code> / <code>GetCCD(e)</code></td>
+<td>Last <code>SetMass</code> / <code>SetCCD</code>. Fallback mass is 1 until Set.</td>
+</tr>
+<tr>
+<td><code>WaterHeight(x, z)</code></td>
+<td>CPU Gerstner (boats / <code>ApplyBuoyancy</code>)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-basic">ApplyImpulse(crate, 0, 12, 4)
+ApplyTorque(crate, 0, 400, 0)
+ApplyForceAtPosition(boat, 0, 800, 0, px, py, pz)
+ApplyLocalImpulse(ship, 0, 0, 12)
+SetGravityScale(ship, 0)
+SetRestitution(ball, 0.4)
+SetLinearDamping(boat, 1.8)
+SetFriction(hover, 0.05)
+ApplyBuoyancy(crate)
+SetWaterFlow(1.2, 0, 0)
+SetBuoyancyFactor(crate, 1.15)
+flag = CreateCloth(2, 1.5, 10, 8)
+
+OffsetCenterOfMass(car, 0, -0.2, 0)
+CreateBodyMesh(level)
+CreateSensor(trigger, 2, 1, 2)
+hit = ShapeCast(0.4, 0.4, 0.4, x, y, z, 0, -20, 0)
+</code></pre>
+<h2 id="joints">Joints</h2>
+<p><code>a</code> and <code>b</code> are <strong>body handles</strong> (<code>CreateBodyBox</code> / <code>CreateBodySphere</code> / …). <strong><code>0</code> is world-fixed</strong> — a door hinged to the world: <code>CreateHingeJoint(0, doorBody, x, y, z, 0, 1, 0)</code>.</p>
+<p>There is <strong>no</strong> <code>CreateDistanceJoint</code> command. A springy distance constraint is <code>CreateSpringJoint</code> (Jolt distance + frequency/damping).</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateHingeJoint(a, b, x,y,z, ax,ay,az)</code></td>
+<td>Rotate around axis through the pivot. Aliases: <code>CreateHinge</code>, <code>CreateHinge3D</code></td>
+</tr>
+<tr>
+<td><code>CreatePointJoint(a, b, x,y,z)</code></td>
+<td>Ball socket (shared point). Alias: <code>CreateBallSocketJoint</code></td>
+</tr>
+<tr>
+<td><code>CreateSliderJoint(a, b, x,y,z, ax,ay,az)</code></td>
+<td>Slide along axis. Windows is a Jolt slider. Linux/macOS and fallback keep the hinge point on the axis and leave motion along it free.</td>
+</tr>
+<tr>
+<td><code>CreateSpringJoint(a, b, x,y,z, rest, stiff, damp)</code></td>
+<td>Distance spring. Defaults rest=1, stiff=8, damp=1. <code>rest &lt;= 0</code> = free length</td>
+</tr>
+<tr>
+<td><code>CreateFixedJoint(a, b, x,y,z)</code></td>
+<td>Weld two bodies. Aliases <code>CreateWeldJoint</code> / <code>CreateFixedConstraint</code>. <code>JOINT_FIXED</code> = 5.</td>
+</tr>
+<tr>
+<td><code>CreateConeJoint(a, b, x,y,z, ax,ay,az [, halfConeDeg])</code></td>
+<td>Ball socket + swing cone. Default half-angle 45°. <code>JOINT_CONE</code> = 6. Windows Jolt is a cone constraint. Linux/macOS and fallback snap the shared point, then clamp the A→B vector into that cone.</td>
+</tr>
+<tr>
+<td><code>CreateSwingTwistJoint(a, b, x,y,z, ax,ay,az [, swingDeg, twistDeg])</code></td>
+<td>Ragdoll-ish cone + twist limits. Defaults 45° / 30°. <code>JOINT_SWINGTWIST</code> = 7. Linux/macOS and fallback use the swing cone, then kill spin around the axis once accumulated twist exceeds <code>twistDeg</code>.</td>
+</tr>
+<tr>
+<td><code>SetHingeLimits id, minDeg, maxDeg</code></td>
+<td>Limit hinge swing in the plane perpendicular to the axis (relative to rest). Windows is native. Linux/macOS and fallback clamp the A→B vector.</td>
+</tr>
+<tr>
+<td><code>SetHingeMotor id, targetDeg, maxTorque</code></td>
+<td>Drive that hinge angle. Windows is a Jolt motor. Linux/macOS and fallback rotate the A→B vector each step (maxTorque scales the step).</td>
+</tr>
+<tr>
+<td><code>SetHingeFriction id, torque</code></td>
+<td>Windows is Jolt hinge friction. Linux/macOS and fallback damp velocity in the plane perpendicular to the axis.</td>
+</tr>
+<tr>
+<td><code>Grab holder, target [, freq, damp [, x,y,z]]</code></td>
+<td>6DOF spring grab. Extra <code>x,y,z</code> is a world anchor (not COM). Soft <strong>translation</strong> (default freq 8 Hz, damp 1), <strong>rotation free</strong>. Returns the target handle. Both entities should already have bodies. Aliases <code>GrabEntity</code>.</td>
+</tr>
+<tr>
+<td><code>GrabPick holder, maxDist [, freq, damp]</code></td>
+<td>Ray from <code>holder</code> along local +Z (<code>pitch</code>/<code>yaw</code>). Grabs the first hit at the <strong>hit point</strong> (not COM). Default <code>maxDist</code> 8. Sets <code>PickedEntity</code> / <code>PickedX/Y/Z</code>.</td>
+</tr>
+<tr>
+<td><code>DropGrab holder</code></td>
+<td>Remove that holder’s grab. Alias <code>ReleaseGrab</code>.</td>
+</tr>
+<tr>
+<td><code>Throw holder, speed</code></td>
+<td><code>DropGrab</code> then shove the target along the holder’s +Z (<code>SetVelocity</code> + <code>ApplyImpulse</code>). Default speed 12. Alias <code>ThrowEntity</code>. Returns the thrown entity (0 if none).</td>
+</tr>
+<tr>
+<td><code>GrabbedEntity(holder)</code></td>
+<td>Current grabbed body (0 if none).</td>
+</tr>
+<tr>
+<td><code>CreateJoint kind, a, b, x,y,z [, extra…]</code></td>
+<td>One call: hinge / point / slider / spring / fixed / cone / swing-twist</td>
+</tr>
+<tr>
+<td><code>FreeJoint id</code></td>
+<td>Remove the constraint</td>
+</tr>
+</tbody>
+</table>
+<p><code>CreateHinge</code> / <code>CreateHingeJoint</code> with fewer than two args returns <strong>0</strong>.</p>
+<p><strong>Grab platforms:</strong> the default build is a real <code>SixDOFConstraint</code>. <code>-tags joltgo</code> uses the same <strong>position spring</strong> as fallback <code>CreateGrabJoint</code>. Fallback (<code>-tags nojolt</code>) uses a stiff spring joint. <code>claw.mb</code> is still the kinematic-parent claw; <code>Grab</code> is the spring/6DOF path.</p>
+<p>With <code>-tags joltgo</code>, <code>GetRotation</code> / <code>ApplyTorque</code> / <code>ApplyBuoyancy</code> / <code>SetGravityScale</code> are a software pose on top of jolt-go (no native <code>SetLinearVelocity</code> or rotated collision shapes). Sliders keep the rail axis; cone and hinge limits clamp the A→B vector. <code>SetCCD</code> is a ray sweep. Fallback (<code>-tags nojolt</code>) integrates the same software quaternion, so <code>GetRotation</code> / <code>ApplyLocalImpulse</code> / vehicle yaw work without Jolt, and hulls stay axis-aligned. The default build uses native velocity, rotated shapes, <code>LinearCast</code>, and <code>VehicleConstraint</code> on Windows, Linux amd64/arm64, and macOS ARM.</p>
+<h3 id="createjoint-kinds"><code>CreateJoint</code> kinds</h3>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Extra args after <code>x,y,z</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JOINT_HINGE</code></td>
+<td>1</td>
+<td><code>ax, ay, az</code> (default 0, 1, 0)</td>
+</tr>
+<tr>
+<td><code>JOINT_POINT</code></td>
+<td>2</td>
+<td>(none)</td>
+</tr>
+<tr>
+<td><code>JOINT_SLIDER</code></td>
+<td>3</td>
+<td><code>ax, ay, az</code> (default 1, 0, 0)</td>
+</tr>
+<tr>
+<td><code>JOINT_SPRING</code></td>
+<td>4</td>
+<td><code>rest, stiff, damp</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-basic">; Hinge door — Space shoves it. Esc after Flip (frames&gt;8).
+Graphics3D(960, 600, 0, 2)
+cam = CreateCamera()
+Entity.SetPos(cam, 0, 6, -14)
+CreateLight()
+
+ground = CreateCube()
+SetScale(ground, 10, 0.2, 10)
+Entity.SetPos(ground, 0, 0, 8)
+CreateBodyBox(ground, 10, 0.2, 10, 0)
+
+wall = CreateCube()
+SetScale(wall, 0.2, 2, 2)
+Entity.SetPos(wall, -2, 2, 8)
+wallBody = CreateBodyBox(wall, 0.2, 2, 2, 0)
+
+door = CreateCube()
+SetScale(door, 0.08, 1.6, 0.9)
+Entity.SetPos(door, -0.9, 1.7, 8)
+doorBody = CreateBodyBox(door, 0.08, 1.6, 0.9, 2)
+
+doorHinge = CreateHingeJoint(wallBody, doorBody, EntityX(wall), EntityY(wall), EntityZ(wall), 0, 1, 0)
+; same as: CreateJoint(JOINT_HINGE, wallBody, doorBody, EntityX(wall), EntityY(wall), EntityZ(wall), 0, 1, 0)
+
+frames = 0
+While 1
+    frames = frames + 1
+    If Input.KeyHit(KEY_SPACE) Then ApplyImpulse(doorBody, 4, 0, 0)
+    UpdateWorld()
+    RenderWorld()
+    Flip()
+    If frames &gt; 8 And Input.KeyHit(KEY_ESCAPE) Then End
+Wend
+</code></pre>
+<p>Point + slider + spring:</p>
+<pre><code class="language-basic">ball = CreatePointJoint(ceiling, lamp, EntityX(lamp), EntityY(ceiling), EntityZ(lamp))
+rail = CreateSliderJoint(track, cart, EntityX(cart), EntityY(cart), EntityZ(cart), 1, 0, 0)
+spring = CreateSpringJoint(a, b, midX, midY, midZ, 2, 12, 1)
+FreeJoint(spring)
+</code></pre>
+<p>Demo: <code>examples/physics_joints.mb</code>.</p>
+<h2 id="physical-ropes">Physical ropes</h2>
+<p>Ropes use a stable position-based Verlet chain for sag, bending, and obstacle contact, with forces applied through Jolt at both local attachment points. This avoids unstable light-link/heavy-vehicle mass ratios while still transferring towing force and torque to the attached bodies.</p>
+<pre><code class="language-basic">rope = CreateRopeAnchored(boat, skier, 0,0.2,-2.8, 0,0.92,0.58, 13.5,14,0.03)
+SetRopeColor(rope, 226,204,132)
+SetRopeMass(rope, 0.09)
+SetRopeDamping(rope, 0.24)
+SetRopeStrength(rope, 4000, 500, 3500)
+Text(12, 12, &quot;Tension &quot; + Int(RopeTension(rope) * 100) + &quot;%&quot;)
+</code></pre>
+<p>Use <code>CreateRope(a,b,length,segments,radius)</code> for center-to-center attachment. <code>CreateRopeAnchored</code> accepts local offsets for each body; offsets attached to body <code>0</code> are world positions. <code>SetRopeStrength</code> tunes the taut-line stiffness, velocity damping, and force cap for unusually light or heavy endpoints. <code>ResetRope</code> rebuilds its sag after teleporting an endpoint, and <code>FreeRope</code> safely removes its bodies and constraints. See <code>examples/rope.mb</code> and <code>examples/waterski.mb</code>.</p>
+<p><code>CreateCloth</code> is a pinned rectangle (default top edge). The default build uses a Jolt soft body on Windows, Linux amd64/arm64, and macOS ARM. <code>-tags joltgo</code> and <code>-tags nojolt</code> use a Verlet sheet. See <code>examples/cloth.mb</code>.</p>
+<h2 id="grab-projectiles-beams">Grab, projectiles, beams</h2>
+<p>Demos: <code>examples/grab_beam.mb</code> (Space grab, T throw, G drop, laser via <code>PlaceAtRay</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateProjectile e, speed [, gravity, life, radius, bounce, impulse, ignore]</code></td>
+<td>Flies along the entity’s local +Z each <code>UpdateWorld</code>. Defaults: speed 20, gravity 0, life 4 s, radius 0.1 (stored), bounce 0, impulse 1, ignore 0. If <code>e</code> has a body: CCD on, gravity scale 0, velocity set. A physics ray along this step’s motion hits another body → <code>ApplyImpulse</code> on the victim (scaled by <code>impulse</code>), sets <code>Picked*</code>, then stops (or reverses velocity × <code>bounce</code> if bounce &gt; 0). <code>ignore</code> skips that entity (the gun). When <code>life</code> expires the flyer is forgotten; the mesh stays.</td>
+</tr>
+<tr>
+<td><code>CreateBeam a, b [, width]</code></td>
+<td>Visual only: a cube stretched between two entities each <code>UpdateWorld</code>. Default width 0.08. Returns the beam mesh handle.</td>
+</tr>
+<tr>
+<td><code>PlaceAtRay src, dest [, maxDist]</code></td>
+<td>Move <code>dest</code> to the first physics hit along <code>src</code>’s +Z, or to <code>maxDist</code> (default 40) if nothing is hit. Sets <code>Picked*</code>. Alias <code>RayPlace</code>. Pair with <code>CreateBeam(src, dest)</code> for a laser.</td>
+</tr>
+<tr>
+<td><code>AttachToBone child, mesh, bone$</code></td>
+<td>Parent <code>child</code> to a named node under <code>mesh</code> (glTF joint name, case-insensitive). If no node matches, uses a child entity whose <code>NameEntity</code> equals <code>bone$</code>. If still none, parents to the mesh root. <code>GetParent(child)</code> is the mesh entity. Alias <code>AttachBone</code>. <code>NameEntity</code> also writes the G3N node name, which helps lookup. Clip play still drives the bones. <code>SetIK</code> is a separate two-bone solve on three named joints.</td>
+</tr>
+</tbody>
+</table>
+<p><code>CreateProjectile</code> / <code>PlaceAtRay</code> / <code>GrabPick</code> share <code>PickedEntity</code> / <code>PickedX</code> / <code>PickedY</code> / <code>PickedZ</code> with <code>Raycast</code>.</p>
+<h2 id="charactervirtual">CharacterVirtual</h2>
+<p>For a walking person, use <code>CreateFPSController</code> or <code>CreateTPSController</code> (<a href="MODERN_GAME_HELPERS.html">MODERN_GAME_HELPERS.md</a>). The commands below are the capsule those helpers sit on.</p>
+<p><code>CreateCharacterController</code> builds a Jolt <strong>CharacterVirtual</strong> (capsule). <strong><code>height</code> is the full height, caps included.</strong> A call with <code>1.8, 0.4</code> is a 1.8 m person, not a 2.6 m collider. The visual <code>CreateCapsule(0.4, 0.9)</code> is close to that (cylinder 0.9 plus two 0.4 caps ≈ 1.7 m). The default build also creates a slightly smaller <strong>inner kinematic rigid body</strong> (<code>CreateCharacterVirtualWithInner</code>) so rays, CCD, and contact listeners can hit the player. <code>-tags joltgo</code> has CharacterVirtual without that helper, so a kinematic capsule is added on the same handle. <code>GetPhysicsCharacter$()</code> is <code>"jolt"</code> when that path is live, <code>"kinematic"</code> on fallback.</p>
+<p><code>UpdateWorld</code> / <code>Flip</code> already run Jolt <code>CharacterVirtual::ExtendedUpdate</code> (stick-to-floor + walk-stairs) <strong>and apply gravity</strong>. Do not subtract gravity in the script. Two-argument <code>MoveCharacter e, vx, vz</code> keeps Y, so a jump set with <code>SetCharacterVelocity</code> survives until the next step. While the character is on the ground and not jumping, vertical speed is copied from the floor, then one gravity step is added. <code>ExtendedUpdate</code> / <code>CharacterExtendedUpdate</code> are documented no-ops you can call for other engines; they do not double-step.</p>
+<p><code>CreateBodyMesh</code> cooks the mesh in physics space. The engine flips Z relative to the renderer, which reverses triangle winding; the cooker swaps it back so a floor’s contact normal points <strong>up</strong>. A mesh whose triangles faced the wrong way used to push dynamic bodies through the floor.</p>
+<p>The <code>-tags nojolt</code> fallback collides <strong>boxes as oriented boxes</strong>. A thin platform holds a sphere on its top face. It does not treat the platform as a sphere whose radius is the longest side.</p>
+<p><code>CreateCharacter(e [, halfH, r])</code> is the older kinematic capsule helper (still registered). Prefer the controller for walk/slide.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateCharacterController(e [, height, radius, maxSlopeDeg, maxStrength])</code></td>
+<td>Full height including caps. Defaults 1.8, 0.4, 50, 100</td>
+</tr>
+<tr>
+<td><code>MoveCharacter e, vx, vz</code></td>
+<td>Walk XZ; keeps current Y velocity (gravity / jump)</td>
+</tr>
+<tr>
+<td><code>MoveCharacter e, vx, vy, vz</code></td>
+<td>Set all three</td>
+</tr>
+<tr>
+<td><code>SetCharacterShape e, "capsule"\|"box", height, radius</code></td>
+<td>Swap the virtual shape</td>
+</tr>
+<tr>
+<td><code>GetCharacterGroundState(e)</code> / <code>CharacterGroundState(e)</code></td>
+<td>0–3 (below)</td>
+</tr>
+<tr>
+<td><code>CharacterOnGround(e)</code></td>
+<td>1 if supported</td>
+</tr>
+<tr>
+<td><code>GetCharacterGroundNormal(e [, axis])</code></td>
+<td><code>axis</code> 0=X, 1=Y (default), 2=Z</td>
+</tr>
+<tr>
+<td><code>CharacterGroundNormalX/Y/Z(e)</code></td>
+<td>Same, one component</td>
+</tr>
+<tr>
+<td><code>GetCharacterContact(e)</code> / <code>CharacterContact(e)</code></td>
+<td>Other entity touching the capsule (0 = none)</td>
+</tr>
+<tr>
+<td><code>SetCharacterVelocity e, x, y, z</code></td>
+<td>Raw velocity</td>
+</tr>
+</tbody>
+</table>
+<p><code>ExtendedUpdate</code> / <code>CharacterExtendedUpdate</code> exist as commands but do <strong>not</strong> step the sim — <code>UpdateWorld</code> / <code>Flip</code> already calls <code>ExtendedUpdate</code>.</p>
+<h3 id="ground-state-03">Ground state (0–3)</h3>
+<p>Same numbers as Jolt <code>CharacterVirtual::EGroundState</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>On ground</td>
+<td>Supported; walk</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Steep</td>
+<td>Touching a slope steeper than <code>maxSlopeDeg</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Not supported</td>
+<td>Touching something that will not hold you</td>
+</tr>
+<tr>
+<td>3</td>
+<td>In air</td>
+<td>No ground</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-basic">; examples/character_virt.mb — WASD, Esc after a few frames.
+Graphics3D(960, 540, 0, 2)
+cam = CreateCamera()
+Entity.SetPos(cam, 0, 6, -14)
+CreateLight()
+
+ground = CreateCube()
+SetScale(ground, 12, 0.2, 12)
+Entity.SetPos(ground, 0, 0, 8)
+CreateRigidBodyBox(ground, 12, 0.2, 12, 0)
+
+hero = CreateCapsule(0.4, 0.9, 8)
+Entity.SetPos(hero, 0, 2.2, 8)
+CreateCharacterController(hero, 1.8, 0.4, 50, 100)
+SetCharacterShape(hero, &quot;capsule&quot;, 1.8, 0.4)
+
+frames = 0
+While 1
+    frames = frames + 1
+    vx# = 0
+    vz# = 0
+    If Input.KeyDown(KEY_A) Then vx = -5
+    If Input.KeyDown(KEY_D) Then vx = 5
+    If Input.KeyDown(KEY_W) Then vz = 5
+    If Input.KeyDown(KEY_S) Then vz = -5
+    MoveCharacter(hero, vx, vz)
+    UpdateWorld
+    RenderWorld
+    Text(12, 12, &quot;ground=&quot; + GetCharacterGroundState(hero) + &quot; hit=&quot; + GetCharacterContact(hero))
+    Flip
+    If frames &gt; 8
+        If Input.KeyHit(KEY_ESCAPE) Then End
+    EndIf
+Wend
+</code></pre>
+<h2 id="contacts">Contacts</h2>
+<p>Call <code>UpdateWorld</code> first. That step clears last frame’s hits, then records who is touching now. A pair is listed once even if the engine reports several points. When two bodies separate, <code>EntityCollided</code> and <code>CollisionEntity</code> are 0 and <code>CollisionX/Y/Z</code> are 0.</p>
+<pre><code class="language-basic">UpdateWorld()
+other = EntityCollided(ball)
+If other Then
+    Text(16, 36, &quot;hit y=&quot; + Int(CollisionY(ball)))
+EndIf
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EntityCollided(e)</code></td>
+<td>First other entity this step, or 0</td>
+</tr>
+<tr>
+<td><code>EntityCollided(e, other)</code></td>
+<td><code>other</code> if that entity touched <code>e</code></td>
+</tr>
+<tr>
+<td><code>EntityCollided(e, type)</code></td>
+<td>First hit whose <code>EntityType</code> is <code>type</code></td>
+</tr>
+<tr>
+<td><code>CountCollisions(e)</code></td>
+<td>How many different entities touched <code>e</code></td>
+</tr>
+<tr>
+<td><code>CollisionEntity(e)</code></td>
+<td>The last one</td>
+</tr>
+<tr>
+<td><code>CollisionX/Y/Z(e)</code></td>
+<td>That contact point, in world units</td>
+</tr>
+<tr>
+<td><code>EntityType e, n</code> / <code>GetEntityType(e)</code></td>
+<td>Number used by <code>EntityCollided(e, type)</code></td>
+</tr>
+<tr>
+<td><code>ResetEntity e</code></td>
+<td>Clear this frame’s list and point</td>
+</tr>
+<tr>
+<td><code>Collisions srcType, destType, method, response</code></td>
+<td>Extra sphere rule. If the two radii overlap, <code>response</code> 1 or 2 pushes the source apart</td>
+</tr>
+</tbody>
+</table>
+<p>A sensor still shows up in this list. It does not push the other body.</p>
+<p>The default build reads Jolt’s contact listener. The listener runs on physics threads and queues events in C++; <code>UpdateWorld</code> drains that queue on the main thread. <code>-tags joltgo</code> asks Jolt whether each box or sphere overlaps anything, and tests a mesh with a bounding sphere. The software fallback overlaps boxes and spheres itself.</p>
+<p>Demo: <code>examples/physics_contacts.mb</code>.</p>
+<h2 id="first-flip-escape">First Flip / Escape</h2>
+<p>GLFW often injects Escape (or a close flag) while the window is created. The runtime <strong>ignores Escape and <code>WindowShouldClose</code> until the first <code>Flip</code></strong>. After that, <code>While Not Input.KeyDown(1)</code> is a normal quit loop.</p>
+<p>Still <strong>call <code>Flip</code> every frame</strong>. For demos that must not die on a leftover key, wait a few presented frames:</p>
+<pre><code class="language-basic">frames = 0
+While 1
+    frames = frames + 1
+    UpdateWorld
+    RenderWorld
+    Flip
+    If frames &gt; 8 And Input.KeyHit(KEY_ESCAPE) Then End
+Wend
+</code></pre>
+<p>Or:</p>
+<pre><code class="language-basic">While Not Input.KeyDown(1)
+    UpdateWorld
+    RenderWorld
+    Flip
+Wend
+</code></pre>
+<h2 id="vehicles">Vehicles</h2>
+<p>Landed. Full names and demos: <a href="VEHICLES.html">VEHICLES.md</a>.</p>
+<p><strong><code>CreatePlane</code> is still the ground mesh.</strong> Aircraft is <code>CreatePlaneController</code> + <code>UpdatePlane</code>. No alias.</p>
+<ul>
+<li><strong>Jolt vehicle:</strong> <code>CreateCarController</code> / <code>CreateVehicle</code> + <code>UpdateCar</code> / <code>SetVehicleInput(steer, throttle, brake)</code>. <code>CreateMotorcycleController</code>. <code>CreateTankController</code> / <code>CreateTrackedController</code>.</li>
+<li><strong>Force / torque:</strong> <code>CreatePlaneController</code> <code>UpdatePlane(th, pitch, roll, yaw)</code>. <code>CreateJetController</code>. <code>CreateSpaceshipController</code>. <code>CreateBoatController</code> <code>UpdateBoat</code>. <code>CreateHelicopterController</code> <code>UpdateHelicopter(collective, cyclicP, cyclicR, yaw)</code>. <code>CreateHovercraftController</code>. <code>CreateSubmarineController</code> <code>UpdateSubmarine(throttle, steer, dive)</code>. <code>CreateDroneController</code>.</li>
+</ul>
+<p>Demos: <code>examples/car.mb</code> <code>plane.mb</code> <code>jet.mb</code> <code>spaceship.mb</code> <code>boat.mb</code> <code>motorcycle.mb</code> <code>helicopter.mb</code> <code>hovercraft.mb</code> <code>submarine.mb</code> <code>tank.mb</code> <code>drone.mb</code> <code>vehicles_more.mb</code>.</p>
+<h2 id="2d-chipmunk">2D (Chipmunk)</h2>
+<p><code>Physics2D</code>, <code>CreateCircle2D</code> / <code>CreateBox2D</code> / <code>CreateCapsule2D</code> / <code>CreatePoly2D</code>, <code>ApplyImpulse2D</code>, <code>CreatePin2D</code> / <code>CreateSpring2D</code> / <code>CreateSlide2D</code>. Not Box2D. Bodies live on a sprite (or entity) handle and <code>UpdateWorld</code> copies their positions back. Scripts usually run Y-down in pixels with <code>Gravity2D(0, 900)</code>; "up" for one-way platforms and characters is always against gravity. See <a href="COMMANDS.html">COMMANDS.md</a>.</p>
+<p><strong>Body types.</strong> Dynamic is the default; a dynamic flag of <code>0</code> (or mass <code>0</code>) is static; <code>2</code> is kinematic, as is <code>SetKinematic2D body</code>. Kinematic bodies move only by their own velocity, push dynamic bodies out of the way, and ignore gravity and forces. Drive moving platforms with <code>SetVelocity2D</code> rather than <code>Position2D</code>: a teleport has no velocity, so nothing riding it is carried.</p>
+<p><strong>Layers.</strong> <code>SetCollisionLayer2D body, layer</code> (1-32; everything starts on 1) and <code>SetLayerCollides2D a, b, 0</code> mirror the 3D <code>SetCollisionLayer</code> / <code>SetLayerCollides</code>. <code>SetCollisionMask2D body, mask</code> narrows one body further (bit 0 is layer 1). They are Chipmunk shape filters, so contacts, <code>Collides2D</code>, sensors, casts and character ground checks all honour them. Until a layer command runs, every body keeps the old collide-with-everything filter.</p>
+<p><strong>Sensors.</strong> <code>SetSensor2D body</code> keeps the shape but stops it pushing. After each step the sensor's overlap set is rebuilt with a shape query: <code>SensorCount2D</code>, <code>SensorBody2D(sensor, i)</code> (1-based), <code>SensorOverlaps2D(sensor, body)</code>, and the per-step edges <code>SensorEntered2D</code> / <code>SensorExited2D</code>. Static bodies are left out so a zone resting on the floor does not report the floor.</p>
+<p><strong>Casts.</strong> <code>Raycast2D</code>, <code>CircleCast2D</code> (a Chipmunk segment query with a radius) and <code>ShapeCast2D</code> / <code>BoxCast2D</code>. Chipmunk has no box sweep, so the box is stepped along the path at a quarter of its smaller side, then the first touching step is bisected. Read the hit with <code>CastBody2D</code>, <code>CastX2D</code> / <code>CastY2D</code>, <code>CastNormalX2D</code> / <code>CastNormalY2D</code>, <code>CastFraction2D</code>.</p>
+<p><strong>Platformer character.</strong> <code>CreateCharacter2D</code> is a dynamic, non-rotating rounded box with zero friction. Its controller runs as the body's velocity integrator, after Chipmunk has found contacts and before it solves them, so the solver still stops it at a crate pinned on a wall. Three rays down from the centre and both sides find the ground; a hit counts only if its normal is within <code>SetCharacterMaxSlope2D</code> of up, so walls are never ground and the body slides down them. While grounded, gravity is off, the velocity follows the ground's tangent plus the ground body's own velocity (it stands still on slopes and rides kinematic platforms), and any small gap below the feet is closed in one step, which keeps it down when walking down a slope. Jumps are buffered (<code>SetCharacterJumpBuffer2D</code>) and allowed for <code>SetCharacterCoyote2D</code> seconds after leaving a ledge; <code>SetCharacterJump2D</code> is the apex height, so the take-off speed is <code>sqrt(2 * g * scale * height)</code>. A one-way platform (<code>SetOneWay2D</code>) counts as ground only once the feet are on its top. Defaults scale with the box height. Demo: <code>examples/platformer2d_physics.mb</code>.</p>
+<p>Limits: no drop-through for one-way platforms, no variable-height jump on release, no ceiling corner nudge, and the ground rays assume the character is upright against gravity.</p>
+</main>
+</body>
+</html>

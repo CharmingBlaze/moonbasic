@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrain · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="terrain">Terrain</h1>
+<p>Heightfields on <strong>G3N + OpenGL 3.3</strong>. The mesh is a CPU grid. Tessellation shaders are optional later (<code>GLHasTessellation</code>); they do not run the terrain today. No compute, no OpenGL 4.5 requirement.</p>
+<p>Chunks are regular grids. The builder raises the quad count so a cell stays near <strong>0.4</strong> world units (capped at 72 quads on a side). A small island chunk no longer shades as a handful of big facets. Rock lighting uses the smoothed vertex normal. Distant tiles use a coarse interior (<code>step=2/4</code>) and a <strong>full-resolution border</strong> so they meet the near tile. Height samples and mesh builds that need GL stay on the Flip / GL thread; workers only plan work and queue uploads (<code>jobs.go</code>).</p>
+<h2 id="techniques-researched-what-we-ship">Techniques researched (what we ship)</h2>
+<p>G3N has <strong>no built-in terrain</strong>. Community work (<a href="https://github.com/josephtclegg/g3nterrain">josephtclegg/g3nterrain</a>, <a href="https://github.com/jordan4ibanez/G3N-Mesh-Tutorial">G3N mesh tutorial</a>, <a href="https://github.com/g3n/engine/issues/229">g3n#229</a>) builds a custom <code>geometry.NewGeometry()</code> with position / normal / UV VBOs and <code>graphic.NewMesh</code>. That is the path we use.</p>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>GL 3.3 + G3N?</th>
+<th>What we do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU heightmap grid (PNG / FBM)</td>
+<td>Yes</td>
+<td><code>GenerateHeightmap</code> → <code>CreateTerrainFromHeightmap</code> / <code>CreateTerrain</code>. Vertices displaced on <strong>Y</strong>, XZ regular.</td>
+</tr>
+<tr>
+<td>Chunked LOD / geomipmap</td>
+<td>Yes</td>
+<td>Streamed chunks; far tiles <code>step=2/4</code> inside, <strong>full-resolution borders</strong> so they meet the near tile (same idea as tessellation outer levels). Central-difference normals. Skirts remain as a fallback.</td>
+</tr>
+<tr>
+<td>CDLOD (Strugar)</td>
+<td>Partial</td>
+<td>Quadtree + vertex morph needs a vertex-texture height sample. We keep CPU grids; no CDLOD morph.</td>
+</tr>
+<tr>
+<td>Geometry clipmaps (Losasso / Hoppe)</td>
+<td>Partial</td>
+<td>Needs vertex texture fetch + ring updates. GL 3.3 <em>can</em> VTF, G3N does not expose a clipmap.</td>
+</tr>
+<tr>
+<td>Vertex texture fetch height</td>
+<td>Possible</td>
+<td><code>texture()</code> in a vertex shader is legal in 3.3. Not wired; heights are baked into the mesh.</td>
+</tr>
+<tr>
+<td>Height / slope splat</td>
+<td>Yes</td>
+<td><code>mbterrain</code>: sand / grass / dirt / rock / snow, then a <strong>height blend</strong> (texture luminance stands in for a height map).</td>
+</tr>
+<tr>
+<td>Stochastic ground tiles</td>
+<td>Yes</td>
+<td>Four hashed UV offsets on the ground projection, blended by luminance (Heitz / Deliot sampling, height blend instead of a grey average). Side faces stay one sample.</td>
+</tr>
+<tr>
+<td>Normal maps from height</td>
+<td>Yes</td>
+<td>Central-difference mesh normals <code>normalize(hL−hR, 2·cell, hD−hU)</code> plus an optional rock normal map.</td>
+</tr>
+<tr>
+<td>Marching cubes / voxels</td>
+<td>Optional</td>
+<td>Not used. G3N can host a custom voxel mesh; we stay on a heightfield.</td>
+</tr>
+<tr>
+<td>Hardware tessellation TES</td>
+<td><strong>GL 4.x</strong></td>
+<td>Not used on the terrain mesh. <code>SetTerrainDetail</code> changes the CPU step instead. <code>EnableTessellation</code> only compiles a standalone program.</td>
+</tr>
+<tr>
+<td>Billboard grass</td>
+<td>Yes</td>
+<td><code>TerrainFoliage</code>: crossed cards up close, one camera-facing quad on far chunks. Not in the heightfield.</td>
+</tr>
+<tr>
+<td>Painted RGBA blend map</td>
+<td>Yes</td>
+<td><code>SetTerrainBlendMap</code>. Empty texels keep the slope/height splat.</td>
+</tr>
+<tr>
+<td>GPU clipmaps / CBT / virtual texturing</td>
+<td>No</td>
+<td>2024 concurrent binary trees and virtual textures are a second renderer. Not planned. Clouds stay a 3.3 raymarch.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Best fit we ship:</strong> CPU FBM / PNG heightfield → chunked XZ <code>NewGeometry</code> mesh → height/slope splat → <code>TerrainHeight</code> walk. Visible hills come from a real height scale (not <code>0.005 * freq</code> on a 40-unit tile).</p>
+<p>Demo: <code>examples/terrain.mb</code> (alpine heightmap), <code>examples/terrain_gl.mb</code> (value-noise port).</p>
+<h2 id="modes">Modes</h2>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Heightmap file</td>
+<td><code>CreateTerrain(file$, w, d, hscale)</code></td>
+<td>PNG/JPEG grayscale → finite field. Empty / <code>"default"</code> uses FBM</td>
+</tr>
+<tr>
+<td>Generated map</td>
+<td><code>CreateTerrain(hm, w, d, hscale)</code> / <code>CreateTerrainFromHeightmap(hm, …)</code></td>
+<td>CPU heightmap handle from <code>GenerateHeightmap</code></td>
+</tr>
+<tr>
+<td>Load only</td>
+<td><code>LoadHeightmap(file$ [, w, d, hscale])</code></td>
+<td>Decode grayscale → <strong>terrain</strong> handle (existing)</td>
+</tr>
+<tr>
+<td>Procedural</td>
+<td><code>CreateProcTerrain(seed, chunkSize, octaves [, hscale, worldScale])</code></td>
+<td>Infinite-ish FBM around the stream origin</td>
+</tr>
+<tr>
+<td>Terrain-OpenGL</td>
+<td><code>CreateTerrainGL([seed, chunk, radius, disp, freq, octaves, scale])</code></td>
+<td>Their value-noise + splat + CPU LOD</td>
+</tr>
+</tbody>
+</table>
+<h2 id="heightmap-generator">Heightmap generator</h2>
+<p>Clean-room port of the documented <a href="https://github.com/ergin3d/heightmap-generator">ergin3d/heightmap-generator</a> tool (<strong>MIT</strong>; JS was not copied). CPU only — no FlatBuffers, no GL 4.x. Seeded FBM (existing <code>noise2</code>), optional diamond-square, black/white levels, thermal + hydraulic erosion, terrace/ridged/invert/clamp/normalize, greyscale PNG.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GenerateHeightmap(w, h, seed [, octaves, scale, persist, lacun [, panX, panY, black, white, mode$]])</code></td>
+<td>Handle. <code>mode$</code> = <code>fbm</code> (default), <code>ridged</code>, <code>diamond</code></td>
+</tr>
+<tr>
+<td><code>GenerateHeightmapPreset(name$, w, h, seed)</code></td>
+<td>Repo packs: <code>rolling-hills</code>, <code>sharp-peaks</code>, <code>archipelago</code>, <code>plateaus</code>, <code>gentle-dunes</code>, <code>alpine</code>, <code>island</code> (one landmass whose rim sinks below 0.1, so it sits in the sea; its hills scale with the map width)</td>
+</tr>
+<tr>
+<td><code>ErodeHeightmap(hm [, iterations, talus, transfer])</code></td>
+<td>Thermal (steep slopes shed)</td>
+</tr>
+<tr>
+<td><code>HydraulicErodeHeightmap(hm [, droplets, life, inertia, cap, erode, deposit, evap])</code></td>
+<td>Droplet rivers</td>
+</tr>
+<tr>
+<td><code>FilterHeightmap(hm, type$, strength#)</code></td>
+<td><code>smooth</code> <code>sharpen</code> <code>terrace</code> <code>ridged</code> <code>invert</code> <code>clamp</code> <code>normalize</code> <code>thermal</code> <code>hydraulic</code> <code>island</code></td>
+</tr>
+<tr>
+<td><code>SaveHeightmap(path$ [, hm])</code></td>
+<td>8-bit greyscale PNG</td>
+</tr>
+<tr>
+<td><code>ImportHeightmap(file$)</code> / <code>LoadHeightmapData</code></td>
+<td>Image → generator handle (does <strong>not</strong> replace <code>LoadHeightmap</code> terrain)</td>
+</tr>
+<tr>
+<td><code>HeightmapTexture([hm])</code></td>
+<td>Greyscale GL texture</td>
+</tr>
+<tr>
+<td><code>HeightmapWidth</code> / <code>HeightmapHeight</code></td>
+<td>Size</td>
+</tr>
+</tbody>
+</table>
+<p><code>CreateTerrain</code> / <code>CreateTerrainFromHeightmap</code> feed the existing chunk mesh + splat path — they do not rebuild it. A map is finite. Past its border the ground is 0 by default. <code>SetTerrainEdge(t, "clamp")</code> carries the border height on, and <code>SetTerrainEdge(t, "mirror")</code> reflects the hills so walking off the map is more land, not a cliff into water.</p>
+<p>Demo: <code>examples/heightmap.mb</code> (writes <code>examples/assets/heightmap.png</code>).</p>
+<h2 id="geo-dem">Geo / DEM</h2>
+<p>Lon/lat worlds use <code>docs/GEO.md</code> (<code>SetGeoOrigin</code>, <code>GeoProject</code>). <code>LoadGeoDEM</code> and <code>CreateTerrainFromGeoDEM</code> only assign projected <code>ox/oz/worldW/worldD</code> on an existing heightfield (PNG or <code>GenerateHeightmap</code>) and call <code>addTerrain</code>. They do not replace Terrain-OpenGL splat or this generator.</p>
+<p><code>TerrainHeight(x, z)</code> bilinear-samples the field (proc uses the same FBM). Collision and nav should use this, not an AABB box.</p>
+<h2 id="streaming-lod">Streaming + LOD</h2>
+<p><code>SetTerrainStreamRadius(terrain, n)</code> keeps a <code>(2n+1)²</code> window of detailed chunks around the camera, <code>SetStreamFollow</code>, or <code>SetStreamOrigin</code>. A coarser ring continues from that window out to the fog (capped at 480), the same split games use so the horizon is ground instead of sky. Its cells are a whole number of detail cells that divide the chunk, so the ring's inner edge sits on the tiles' own border vertices. Those three still work on their own. <code>SetPlayer</code> points the same window at the player until an origin or follow call overrides it. With <code>SetTerrainLOD</code> on (the default), a far chunk is coarse in the middle (<code>step=2</code>, then <code>step=4</code>) and full resolution on the border. In the last third of each band the verts slide toward the next lattice (<code>SetWorldMorph</code>) so the swap does not pop. The weight follows the stream origin's distance to the chunk and moves in eighths, one rebuild each. Trees and props keep their copies through those rebuilds. Only grass thins on far chunks. <code>SetWorldMorph(0)</code> leaves the old step swap. Skirts still drop that border so a missed sample cannot show sky. <code>SetTerrainTessMultiplier</code> raises CPU density. It is not a tessellation shader.</p>
+<p>Do not create GL objects on workers. The job submits; <code>enqueueGL</code> builds the G3N mesh on Flip.</p>
+<h2 id="license-terrain-opengl">License (Terrain-OpenGL)</h2>
+<p><a href="https://github.com/mark99106/Terrain-OpenGL">mark99106/Terrain-OpenGL</a> is <strong>MIT</strong> (© 2019 rickie95, © 2025 Mark). Algorithms were reimplemented (value-noise + splat + sky presets). Their photo JPGs are <strong>not</strong> shipped. Our splat maps are original CC0.</p>
+<h2 id="terrain-opengl-port-mark99106-rickie95-mit">Terrain-OpenGL port (mark99106 / rickie95, MIT)</h2>
+<p>Full behavior port of <a href="https://github.com/mark99106/Terrain-OpenGL">Terrain-OpenGL</a> onto <strong>G3N + GLSL 330</strong>. Their repo is OpenGL 4 (tessellation + compute volumetric clouds). We do <strong>not</strong> require 4.5.</p>
+<table>
+<thead>
+<tr>
+<th>Their feature</th>
+<th>moonBASIC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Value-noise FBM + <code>pow</code> displacement in TES</td>
+<td>Same hash/quintic/FBM on <strong>CPU</strong> (<code>terrain_gl_noise.go</code>); mesh already displaced</td>
+</tr>
+<tr>
+<td>Distance tessellation LOD</td>
+<td>Chunked grid. Interior <code>step=2/4</code>, border matches the near chunk. <code>SetTerrainTessMultiplier</code> raises CPU density</td>
+</tr>
+<tr>
+<td>120×120 infinite tiles</td>
+<td>Existing stream radius around camera / <code>SetStreamOrigin</code></td>
+</tr>
+<tr>
+<td>Sand/grass/rock/snow splat + rock normals</td>
+<td><code>mbterrain</code>: height + slope weights, then height blend. <code>ApplyTerrainSplat</code> / <code>SetTerrainSplat</code></td>
+</tr>
+<tr>
+<td>Directional light + height fog</td>
+<td>G3N lights + CSM from <code>mbshadow</code> vertex + engine fog</td>
+</tr>
+<tr>
+<td>Procedural sky + sun disk</td>
+<td><code>SetSkyPreset("default"\|"sunset"\|"sunset1")</code> / <code>SetSkyGradient</code></td>
+</tr>
+<tr>
+<td>Water reflection/refraction</td>
+<td>Existing <code>CreateWater</code> + planar FBO (Gerstner, not their DUDV-only plane)</td>
+</tr>
+<tr>
+<td>Compute volumetric clouds</td>
+<td><code>CreateVolumetricClouds</code> — one noise-shaded sheet above the camera (no compute, no 3D texture)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-basic">t = CreateTerrainGL(0, 25, 3, 3.2, 0.035, 8, 40)
+ApplyTerrainSplat(t)
+SetTerrainGrassCoverage(t, 0.65)
+SetTerrainWaterHeight(t, 2.15)
+y# = TerrainHeight(x, z)
+n# = TerrainSlope(x, z)
+</code></pre>
+<p><code>CreateProcTexture("sand"|"grass"|"rock"|"snow"|"rocknormal"|"cloud")</code> builds original CC0 maps (their JPGs are <strong>not</strong> shipped — photo textures may have third-party licenses even though the C++ is MIT).</p>
+<h2 id="materials-gi">Materials / GI</h2>
+<p><code>SetTerrainTexture(terrain, tex)</code> and <code>SetTerrainLightmap(terrain, tex)</code> add textures (multiply/blend in <code>mbshadow</code>). Splat terrains use <code>mbterrain</code>: slope and height choose sand, grass, dirt, rock, and snow, then a <strong>height blend</strong> (luminance of each texture, the same idea as modern landscape materials) so the tall grains of one material poke through the next instead of a grey mix. The ground projection is <strong>stochastic</strong> (four hashed offsets, height-blended) so a tiled map does not repeat across a field. <code>SetTerrainGrassCoverage</code> moves the grass/rock slope line. Mesh normals are central differences at the chunk’s cell size, and far chunks keep a full-resolution border. Hemisphere / probes tint ambient when <code>CreateLightProbe</code> / <code>SetProbeGrid</code> is used.</p>
+<h2 id="nav">Nav</h2>
+<p><code>BakeTerrainNav([terrain])</code> bakes <strong>mesh triangles</strong> from loaded chunks (<code>SetNavMaxSlope</code> skips steep faces). See <code>docs/NAV.md</code>.</p>
+<h2 id="beginners-and-experts">Beginners and experts</h2>
+<p>Same terrain. <code>SetPlayer</code> makes the world follow that entity: chunk window, water, near-chunk collision, and the 4 km shift. Beginner calls plant grass, trees, and props. Expert calls name the rule, paint the mix, set how big a triangle may be, or turn a piece of the bubble off (<code>SetWorldBubble</code>, <code>SetWorldSimRadius</code>, <code>SetWorldShift</code>, <code>SetWorldMorph</code>). See <code>docs/STREAM.md</code>.</p>
+<h3 id="beginner">Beginner</h3>
+<pre><code class="language-basic">hm = GenerateHeightmapPreset(&quot;alpine&quot;, 160, 160, 19)
+t = CreateTerrainFromHeightmap(hm, 220, 220, 28)
+ApplyTerrainSplat(t)
+SetTerrainGrassCoverage(t, 0.68)
+SetTerrainWaterHeight(t, 5.5)
+SetTerrainSnow(True, 19)
+y# = TerrainHeight(x, z)
+SetPlayer(player)
+</code></pre>
+<p><code>ApplyTerrainSplat</code> builds the CC0 sand, grass, rock, and snow maps and turns on <code>mbterrain</code>. Coverage, water line, and snow are the knobs. Walk with <code>TerrainHeight</code>. How to plant grass, trees, and props, then go indoors: <a href="PLAY.html">PLAY.md</a>. Demos: <code>examples/terrain.mb</code>, <code>examples/outdoor.mb</code>.</p>
+<h3 id="ground-cover-trees-and-props">Ground cover, trees, and props</h3>
+<p>Grass on the ground and grass you walk through are different. Trees and rocks are meshes sitting on <code>TerrainHeight</code>, not extra triangles in the heightfield. Scatter follows the terrain chunks: a tile unloads its copies, and builds them again when the tile comes back. They are not collision and they are not in <code>BakeTerrainNav</code>. <code>CreateWorldStream</code> is still the tool for a hand-built town.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What it is</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ground grass</td>
+<td>The green splat</td>
+<td><code>ApplyTerrainSplat</code>, <code>SetTerrainGrassCoverage</code></td>
+</tr>
+<tr>
+<td>Grass cards</td>
+<td>Crossed quads on flat ground</td>
+<td><code>TerrainFoliage(t [, density])</code></td>
+</tr>
+<tr>
+<td>Trees</td>
+<td>Instanced mesh, minimum spacing</td>
+<td><code>TerrainTrees(t, mesh [, density])</code></td>
+</tr>
+<tr>
+<td>Rocks and props</td>
+<td>Same planter, looser slope rule</td>
+<td><code>TerrainProps(t, mesh [, density])</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Grass cards.</strong> <code>TerrainFoliage(terrain [, density])</code> scatters crossed cards where the ground is flat, below the snow line, and above the shore. <code>TerrainFoliage(t, 0)</code> clears them. Density <code>1</code> is a light meadow. Near cards are two crossed quads. On a far chunk (<code>step</code> 2 or 4) each card is one vertical quad turned toward the camera when that chunk is built.</p>
+<p><strong>Trees.</strong> <code>TerrainTrees(terrain, mesh [, density])</code> plants copies on the same flat-ground test, with a minimum spacing so trunks do not stack. If that mesh has a texture, each copy is a card of the picture and the transparent pixels are cut out. <code>SetTreeCards(terrain, width, height [, crossed, face])</code> sets the card size in world units, <code>crossed</code> plants a second card at 90 degrees, and <code>face</code> turns the card toward the camera. <code>SetTreeCardCross</code> and <code>SetTreeCardFace</code> change one of those on their own. Face defaults on, crossed defaults off. Y comes from <code>TerrainHeight</code>. Scale varies a little around 1. <code>TerrainTrees(t, mesh, 0)</code> clears that mesh. Steep rock and snow stay bare. Trees grow in stands: low-frequency noise keeps every tree in a forest and a fifth of them in a clearing.</p>
+<p><strong>Large maps.</strong> <code>GenerateHeightmapPreset("island", 4096, 4096, seed)</code> over 16 km generates in about a second on every core and is stored 16-bit. On high and ultra a coarse vista continues past the 480 m ring out to the fog (up to 4 km), built on a worker with the ring and swapped in the same frame, so distant mountains show. The floating origin keeps terrain roots and directional lights in place on a shift; the pieces move instead, so chunks built after a shift land where they belong.</p>
+<p><strong>3D trees.</strong> A template with no texture is planted as real meshes. Its direct children come along with their own colors, scale, and offset, so a hidden trunk with crown children is one tree:</p>
+<pre><code class="language-basic">pine = CreateCylinder(0.2, 3, 5, 0).Color(92, 64, 42).Hide()
+crown = CreateCone(1.9, 4.2, 6, 1, pine).Position(0, 3, 0).Color(34, 92, 46)
+TerrainTrees(ground, pine, 0.3)
+</code></pre>
+<p>Copies are smooth-shaded from the template's own normals, each one a little lighter, darker, warmer, or cooler, and they sway with <code>SetWind</code> (a light breeze if none is set); their shadows sway with them. 3D trees are kept in 3×3-chunk blocks out to the quality tier's reach (220 m low to 480 m ultra), one batch per part per block, so a large map stays near a hundred draws. A block keeps its trees while its chunks change LOD, and new blocks are planted nearest first, one per frame. Props use the same planter, so a prop template's scale and children are kept too.</p>
+<p><strong>Props.</strong> <code>TerrainProps(terrain, mesh [, density])</code> uses the same planter for rocks, bushes, and crates. The default rule is looser than trees: anything that is not a cliff or a snowfield, including the shore. One terrain can have several prop meshes. Each call adds a layer. Density <code>0</code> removes that mesh. Far props are one vertical quad.</p>
+<p>Beginner scene:</p>
+<pre><code class="language-basic">t = CreateTerrainFromHeightmap(hm, 220, 220, 28)
+ApplyTerrainSplat(t)
+TerrainFoliage(t)
+tree = LoadMesh(&quot;tree.glb&quot;)
+TerrainTrees(t, tree)
+rock = LoadMesh(&quot;rock.glb&quot;)
+TerrainProps(t, rock, 0.4)
+</code></pre>
+<p><strong>Expert.</strong> <code>TerrainScatter(terrain, mesh, kind$, density)</code> is the same planter with the rule named: <code>"grass"</code>, <code>"tree"</code>, <code>"prop"</code>, or <code>"any"</code>. Density <code>0</code> removes that mesh and kind. Copies follow the terrain stream.</p>
+<p>Trees stay instances (or a far quad). They are not baked into the heightfield, and there is no separate forest renderer.</p>
+<h3 id="expert">Expert</h3>
+<p><code>SetTerrainBlendMap(terrain, tex)</code> paints the mix over the whole terrain. Channels match the CosmicLearn blend map:</p>
+<table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Layer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R</td>
+<td>Sand</td>
+</tr>
+<tr>
+<td>G</td>
+<td>Grass</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Rock</td>
+</tr>
+<tr>
+<td>A</td>
+<td>Snow</td>
+</tr>
+</tbody>
+</table>
+<p>Where a channel has weight, it replaces the slope and height mask. Where the map is empty, the shipped height-and-slope splat remains, so a half-painted image still covers the ground. <code>SetTerrainSplat</code> still supplies the textures those channels sample.</p>
+<p><code>SetTerrainDetail(terrain, pixels)</code> is the screen-space triangle target (MadEqua / NVIDIA terrain tessellation), mapped onto the CPU grid. <code>pixels</code> is how large one triangle may be. Smaller than 8 keeps the fine mesh farther out. Larger than 8 coarsens sooner. <code>0</code> restores the old distance steps. G3N draws indexed triangles, so this does not submit a tessellation patch. The near border stays full resolution either way.</p>
+<p><code>EnableTessellation</code> only tries to compile a standalone tessellation program. It does not subdivide terrain.</p>
+<h3 id="sources">Sources</h3>
+<p>Shipped behavior follows these, on the 3.3 path:</p>
+<ul>
+<li><a href="https://learnopengl.com/Guest-Articles/2021/Tessellation/Height-map">LearnOpenGL height map</a> — CPU grid from a grayscale image</li>
+<li><a href="https://fayaz-09.github.io/terrain.html">Fayaz OpenGL terrain</a> — central-difference normals instead of flat face normals</li>
+<li><a href="https://www.cosmiclearn.com/opengl/terrain-rendering.php">CosmicLearn terrain rendering</a> — the same normal, and the RGBA blend-map layout (<code>SetTerrainBlendMap</code>)</li>
+<li><a href="https://rishimungia.com/projects/opengl-terrain">Rishi Mungia terrain</a> — height/slope materials and billboard grass (<code>TerrainFoliage</code>)</li>
+<li><a href="https://github.com/mark99106/Terrain-OpenGL">Terrain-OpenGL</a> — value noise, sand/grass/rock/snow (MIT; their photos are not shipped)</li>
+<li><a href="https://github.com/MadEqua/opengl-terrain-demo">MadEqua opengl-terrain-demo</a> — screen-space triangle size, applied as CPU <code>SetTerrainDetail</code></li>
+<li>Heitz and Deliot, stochastic tiling — ground-projection anti-tile, with a height blend instead of a linear mix (shipped in <code>mbterrain</code>)</li>
+</ul>
+<p>Not planned: concurrent binary trees (Dupuy 2020, Intel Siggraph 2024) and virtual texturing. Those replace the mesh and the texture cache.</p>
+<h2 id="sculpting-and-painting">Sculpting and painting</h2>
+<p>Scripts can reshape and paint the ground while the game runs: a level editor, craters, a road being graded. Every terrain kind has CPU heights, so every kind can be sculpted.</p>
+<ul>
+<li><strong>Heightmap terrains</strong> (<code>CreateTerrain(file$ | hm, …)</code>, <code>CreateTerrainFromHeightmap</code>, <code>LoadHeightmap</code>) are edited on their own grid. <code>gridX</code> / <code>gridZ</code> are pixels of the source map. Brushes clip to the map edge. A map over 2048² keeps 16-bit heights; edits go into a delta lattice on its grid nodes instead, so a brush can still raise past the stored range.</li>
+<li><strong>Procedural terrains</strong> (<code>CreateTerrain("default")</code>, <code>CreateProcTerrain</code>, <code>CreateTerrainGL</code>) keep their noise and add a sparse delta lattice on top, one node per mesh cell (<code>TerrainCellSize</code>). They stay infinite; only the dug-into tiles hold memory.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SculptTerrain(t, x, z, radius, amount [, falloff])</code></td>
+<td>Raise by <code>amount</code> at the centre (negative lowers). Call it every frame with <code>amount * Time.Delta()</code> while a button is held</td>
+</tr>
+<tr>
+<td><code>FlattenTerrain(t, x, z, radius, height [, strength, falloff])</code></td>
+<td>Pull toward <code>height</code>. <code>strength</code> 1 sets it outright</td>
+</tr>
+<tr>
+<td><code>SmoothTerrain(t, x, z, radius [, strength, falloff])</code></td>
+<td>Pull toward the 3×3 average</td>
+</tr>
+<tr>
+<td><code>SetTerrainHeight(t, gridX, gridZ, height)</code> / <code>TerrainGridHeight(t, gridX, gridZ)</code></td>
+<td>One lattice node</td>
+</tr>
+<tr>
+<td><code>PaintTerrainPath(t, x0, z0, x1, z1, width [, layer])</code></td>
+<td>Paint a track between two points, dirt unless a layer is given. Worn earth with a frayed edge. Grass and trees stay off painted dirt, sand, and rock, for anything planted after the paint</td>
+</tr>
+<tr>
+<td><code>PaintTerrain(t, x, z, radius, layer [, strength, falloff])</code></td>
+<td><code>layer</code> 0 sand, 1 grass, 2 rock, 3 snow, 4 dirt, <code>-1</code> erases back to the slope/height splat</td>
+</tr>
+<tr>
+<td><code>SetTerrainPaintArea(t, x0, z0, width, depth [, res])</code></td>
+<td>World rectangle and texel size of the paint map (default: the heightmap rectangle, or the streamed window around the origin for procedural terrains; 512²)</td>
+</tr>
+<tr>
+<td><code>ResetTerrainEdits(t)</code></td>
+<td>Back to the loaded heights and an empty paint map</td>
+</tr>
+<tr>
+<td><code>PickTerrain(t [, screenX, screenY])</code></td>
+<td>Ray from the mouse (or a pixel) to the ground. <code>1</code> on a hit, point in <code>PickedX/Y/Z</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>x</code>, <code>z</code> and <code>radius</code> are world units. <code>falloff</code> is the soft fraction of the radius (<code>0</code> hard disc, <code>1</code> soft to the centre, default <code>0.5</code>). <code>t</code> may be <code>0</code> for the current terrain. An unknown handle or a missing argument is an error that names the command.</p>
+<p>What updates, and when:</p>
+<ul>
+<li><code>TerrainHeight</code>, <code>TerrainSlope</code>, <code>PickTerrain</code> and scatter planting read the new heights on the same line.</li>
+<li>Chunk meshes rebuild once per frame in <code>RenderWorld</code>, however many brush calls ran. Only the vertices under the brush are re-sampled in the existing buffers, so the chunk keeps its entity handle. A heightmap brush costs well under a millisecond; on 8-octave <code>CreateTerrainGL</code> noise a radius-8 dab is a few milliseconds.</li>
+<li>Near-chunk collision (<code>SetPlayer</code> bubble) and bodies from <code>CreateBodyHeightfield</code> are rebuilt from the new heights the same frame.</li>
+<li>Grass cards, trees and props on a touched chunk are replanted once the brush has rested for a few frames, so a drag does not churn instances.</li>
+<li>Painting writes a CPU RGBA copy of the blend map and uploads only the touched texels (<code>glTexSubImage2D</code>). The first <code>PaintTerrain</code> adopts a <code>SetTerrainBlendMap</code> image when its file can be read again; otherwise it starts empty (the slope/height splat shows through).</li>
+<li>Ground past the detail window (the horizon ring and vista) is rebuilt on a worker when a brush lands there, so it catches up a frame or two later. The delta lattice is read under a lock, so those workers never see a half-built tile.</li>
+</ul>
+<p>Limits: <code>BakeTerrainNav</code> is a snapshot, so bake again after sculpting. 3D tree blocks out past the detail window keep their old height until they are planted again. With <code>clamp</code> / <code>mirror</code> map edges the reflected land outside the map follows the edit only when its chunk next rebuilds. Brushes cover at most 512 lattice cells across. Painting outside the paint area does nothing, and the outer texel ring is never painted, because the shader clamps outside the area to it.</p>
+<p>Demo: <code>examples/terrain_sculpt.mb</code> (the first 1.5 s carve and paint a ring by themselves). Mouse picks the ground, left raises and right lowers; <code>1</code>–<code>4</code> switch sculpt / flatten / smooth / paint, <code>Tab</code> cycles the paint layer, <code>[</code> <code>]</code> size, <code>-</code> <code>=</code> strength, <code>R</code> resets.</p>
+<pre><code class="language-basic">If PickTerrain(ground) And Input.MouseDown(1)
+    SculptTerrain(ground, PickedX(), PickedZ(), 6, 3 * Time.Delta())
+EndIf
+</code></pre>
+<h2 id="not-on-g3n">Not on G3N</h2>
+<ul>
+<li>Hardware tessellation of the terrain mesh. <code>SetTerrainDetail</code> changes the CPU step. <code>EnableTessellation</code> only compiles a program.</li>
+<li>A camera-facing grass shader that turns every card every frame. Far cards face the camera when the chunk is built.</li>
+<li>True compute volumetric clouds (3.3 raymarch stand-in)</li>
+<li>GPU clipmaps, concurrent binary trees, virtual texturing</li>
+<li>meshoptimizer C++ and BasisLZ (not added). KTX2 Zstd and ZLIB supercompression inflate to S3TC. <code>OptimizeMesh</code> and <code>SimplifyMesh</code> use the Go <code>meshoptim</code> and <code>meshsimplify</code> packages. DDS and KTX S3TC load as compressed GPU textures. Scene files stay JSON/YAML/MessagePack</li>
+<li>FlatBuffers</li>
+</ul>
+<p>Demo: <code>examples/outdoor.mb</code> (foliage, trees, props, time of day, rooms), <code>examples/terrain_gl.mb</code> (full look), <code>examples/terrain.mb</code>, <code>examples/heightmap.mb</code>, <code>examples/largeworld.mb</code>. Walkthrough: <a href="PLAY.html">PLAY.md</a>.</p>
+</main>
+</body>
+</html>

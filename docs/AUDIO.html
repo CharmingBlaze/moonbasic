@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="audio">Audio</h1>
+<p>Sounds are short clips decoded up front. Music streams from disk. Both play through Oto. There is no OpenAL. The command list is in <a href="COMMANDS.html">COMMANDS.md</a>.</p>
+<p><code>LoadSound</code> returns an id. <code>PlaySound</code> and <code>LoopSound</code> start it. <code>PauseSound</code> holds the same voice. <code>ResumeSound</code> continues it. <code>StopSound</code> also pauses, which is the older name for the same hold. <code>FreeSound</code> closes the voice and drops the id.</p>
+<p><code>LoadMusic</code> is the streaming form. <code>PlayMusic</code> loops it. A stream can pause, resume, pan, and fade. It cannot seek, and <code>SetSoundEcho</code> does nothing on it.</p>
+<h2 id="volume-pan-fade">Volume, pan, fade</h2>
+<p><code>SetSoundVolume s, n</code> sets the clip's own volume, from 0 to 1. <code>SetSoundPitch s, n</code> changes speed while it plays. <code>1</code> is the recorded pitch.</p>
+<p><code>SetSoundPan s, pan</code> is stereo balance. <code>-1</code> is left, <code>0</code> is center, <code>1</code> is right. It applies to the voice that is already playing.</p>
+<p><code>FadeSound s, volume, seconds</code> moves the clip volume to <code>volume</code> over <code>seconds</code>. A zero time jumps. The fade runs on <code>Flip</code>, using the frame delta. <code>SetSoundVolume</code> cancels a fade in progress.</p>
+<p><code>SeekSound s, seconds</code> jumps a decoded clip. It returns <code>1</code> when the voice moved and <code>0</code> for a stream or a sound that is not playing. <code>SoundTime(s)</code> is how many seconds of a decoded clip have been read.</p>
+<pre><code class="language-basic">step = LoadSound(&quot;step.ogg&quot;)
+SetSoundPan step, -0.4
+PlaySound step
+FadeSound step, 0, 0.8
+</code></pre>
+<h2 id="buses">Buses</h2>
+<p>A bus is a volume group. <code>SoundBus s, "music"</code> puts that clip on a bus. <code>SetAudioBus "music", 0.4</code> scales every clip on it. <code>SetMasterVolume n</code> scales every playing voice. The heard volume is clip × bus × master, clamped to 0–1.</p>
+<p>Changing a bus or the master updates voices that are already playing. A one-shot <code>PlaySound3D</code> volume is applied at the start. The next <code>SetSoundVolume</code>, fade, or bus change uses the clip's own volume again.</p>
+<h2 id="echo">Echo</h2>
+<p><code>SetSoundEcho s, wet</code> mixes an 80 ms slapback on a decoded clip. <code>wet</code> is 0 (dry) through 1. This is a short delay, not a room, not occlusion, and not a music stream.</p>
+<h2 id="where-a-sound-is">Where a sound is</h2>
+<p><code>EmitSound s, x, y, z</code> sets volume and pan from the listener once, when the sound starts. <code>PlaySound3D</code> sets volume from distance and leaves pan alone. Neither follows the source after that. <code>SetListener e</code> picks the listener for <code>EmitSound</code>. The default is the active camera. <code>SetSoundRange s, min, max</code> is the near and far distance used by that calculation. <code>PlaySound3D</code> uses its own <code>maxDist</code> argument.</p>
+</main>
+</body>
+</html>

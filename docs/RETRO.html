@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro rendering · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="retro-rendering">Retro rendering</h1>
+<p>moonBASIC can make a scene look like it came from a 1990s console or PC, from one call or one effect at a time. Every effect is optional, off by default, and changes nothing when off. They mix with everything else: PBR, shadows, fog, post-processing.</p>
+<p><img alt="The retro presets: ps1, n64, gameboy, pico8 (top); dos, cga, lowpoly, off (bottom)" src="images/retro.png" /></p>
+<h2 id="presets">Presets</h2>
+<pre><code class="language-basic">SetRetroPreset(&quot;ps1&quot;)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ps1</code></td>
+<td>320 px wide, vertex snapping, affine textures, 15-bit colour with dither, nearest textures, fog in 8 bands</td>
+</tr>
+<tr>
+<td><code>n64</code></td>
+<td>320 px wide, smooth textures, 15-bit colour with a light dither</td>
+</tr>
+<tr>
+<td><code>gameboy</code></td>
+<td>160 × 144 pixel-perfect, four greens, dithered, flat shading, nearest textures</td>
+</tr>
+<tr>
+<td><code>pico8</code></td>
+<td>128 × 128 pixel-perfect, the 16 PICO-8 colours, dithered</td>
+</tr>
+<tr>
+<td><code>dos</code></td>
+<td>320 × 200, 6 levels per channel (216 colours), nearest textures</td>
+</tr>
+<tr>
+<td><code>cga</code></td>
+<td>320 × 200, black / cyan / magenta / white, full dither</td>
+</tr>
+<tr>
+<td><code>lowpoly</code></td>
+<td>Flat (faceted) shading only, full resolution</td>
+</tr>
+<tr>
+<td><code>off</code></td>
+<td>Everything off</td>
+</tr>
+</tbody>
+</table>
+<p>A preset sets every effect below; change any of them after it. <code>examples/retro.mb</code> shows them all on one scene (keys 1–7, 0).</p>
+<h2 id="screen-effects">Screen effects</h2>
+<p>These happen in the post pass, so they turn post-processing on. HUD text (<code>Text</code>, <code>HudPrint</code>) and ImGui draw afterwards at full resolution, so the interface stays readable.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SetRetroResolution w [, h, pixelPerfect]</code></td>
+<td>Render the scene at <code>w</code> × <code>h</code> and scale it up with sharp pixels. <code>h</code> 0 follows the window's shape. <code>pixelPerfect</code> 1 uses the largest whole-number scale and black bars, so every pixel is the same size. <code>0</code> turns it off</td>
+</tr>
+<tr>
+<td><code>SetRenderScale f</code></td>
+<td>Render at <code>f</code> (0.25–1) of the window and scale up smoothly: a speed setting, not a look. <code>GetRenderScale()</code></td>
+</tr>
+<tr>
+<td><code>SetRetroColors levels</code></td>
+<td>Levels per colour channel: 32 is 15-bit colour, 6 is 216 colours, 2 is 8 colours. 0 turns it off</td>
+</tr>
+<tr>
+<td><code>SetRetroDither amount</code></td>
+<td>0–1 ordered (4 × 4 Bayer) dither between levels or palette colours, in the scene's pixels so it stays crisp</td>
+</tr>
+<tr>
+<td><code>SetRetroPalette name$</code></td>
+<td>Snap every pixel to the nearest colour of <code>gameboy</code>, <code>pico8</code>, <code>cga</code>, <code>ega</code>, <code>c64</code>, <code>grey4</code>, or a PNG (each distinct colour, up to 256). <code>"none"</code> turns it off</td>
+</tr>
+<tr>
+<td><code>SetRetroTextures on</code></td>
+<td>Nearest-neighbour filtering on every scene texture: crisp texels, no smoothing</td>
+</tr>
+<tr>
+<td><code>SetTextureFilter tex, mode$</code></td>
+<td><code>"nearest"</code> or <code>"linear"</code> for one texture</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>SetRetroResolution</code>, shadows, bloom, and ambient occlusion also work at the low resolution, so it is faster as well as chunkier.</p>
+<h2 id="geometry-effects">Geometry effects</h2>
+<p>These happen in the lit shaders (Phong, PBR, terrain; snapping and fog bands on water too). Details in <a href="GRAPHICS.html#retro-geometry">GRAPHICS.md</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SetRetroSnap w, h</code> / <code>SetRetroSnap n</code></td>
+<td>Snap vertices to the pixel grid of a <code>w</code> × <code>h</code> screen (or <code>n</code> columns), the PS1 wobble</td>
+</tr>
+<tr>
+<td><code>SetRetroAffine amount</code></td>
+<td>0–1 blend to affine (screen-linear) texture coordinates, the PS1 texture warp</td>
+</tr>
+<tr>
+<td><code>SetRetroFlat on</code></td>
+<td>Face normals: flat, low-poly shading</td>
+</tr>
+<tr>
+<td><code>SetRetroFogSteps n</code></td>
+<td>Fog in <code>n</code> hard bands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tips">Tips</h2>
+<ul>
+<li><strong>Floors:</strong> vertex snapping moves the far corners of very large polygons, and a single 600 m ground quad slides under the camera. Tile floors (as <code>examples/retro.mb</code> does) or use terrain, as real PS1 games did.</li>
+<li><strong>Affine warp</strong> only shows on big triangles close to the camera, so subdivided meshes barely warp.</li>
+<li><strong>Palettes:</strong> a palette with few colours needs dither to show shading; with no dither, smooth gradients become flat areas.</li>
+<li><strong>Cost:</strong> the screen effects are one post pass. A low retro resolution is usually faster than full resolution.</li>
+</ul>
+</main>
+</body>
+</html>

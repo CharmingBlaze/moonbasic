@@ -120,7 +120,7 @@ The 32 features the spec will not compromise on for 1.0. **25 of 32 are done.**
 | 0.5 Production pipeline | Asset optimization, export system, build profiles, profilers, platform compatibility, plugins | **Partial:** mesh optimization and export done; no profiles, profilers, or plugins |
 | 1.0 Production release | Stable language and API, complete docs, reliable export, automated tests, compatibility testing, example games, production editor | **Not yet:** 25 of 32 checklist items |
 
-`moon version` already reports 2.0.0 for the runtime. Against this spec, the product is between 0.4 and 0.5: the engine is ahead, the editor and tooling are behind.
+`moon version` already reports 2.1.0 for the runtime. Against this spec, the product is between 0.4 and 0.5: the engine is ahead, the editor and tooling are behind.
 
 ## The plan
 
@@ -604,7 +604,7 @@ Plugins, visual shader editor, visual scripting, networking beyond hosted rooms 
 - [ ] Air control — **Partial:** `MoveCharacter` works airborne / no air-control tuning
 - [x] Jumping — `UpdateFPS`/`UpdatePlatformer` jump args
 - [x] Crouching — `UpdateFPS` isCrouch, `SetCharacterShape`
-- [x] Moving platforms — CharacterVirtual `GetGroundVelocity` applied (phys3d/jolt_windows.go)
+- [x] Moving platforms — CharacterVirtual `GetGroundVelocity` applied (phys3d/jolt_native.go)
 - [x] Character collision events — `GetCharacterContact`
 - Also: top-down controller (`CreateTopDownController`).
 
@@ -1326,7 +1326,7 @@ Plugins, visual shader editor, visual scripting, networking beyond hosted rooms 
 - [x] Asset import tests — fbx_test.go, level_test.go (glTF)
 - [x] Language tests — internal/parse, internal/interp tests; example command checks
 - [ ] Performance regression tests — Missing (no benchmarks)
-- [x] Automated builds (CI) — .github/workflows/ci.yml (Linux amd64/arm64, macOS; no Windows)
+- [x] Automated builds (CI) — .github/workflows/ci.yml (Linux x86_64 and macOS: tests, plus 2D, 3D and ImGui windows under xvfb); release.yml builds the SDK on Windows, Linux and macOS
 
 ### 21. Optimization and performance
 

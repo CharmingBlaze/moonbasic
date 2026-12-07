@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather (OpenGL 3.3) · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="weather-opengl-33">Weather (OpenGL 3.3)</h1>
+<p>moonBASIC weather is a <strong>G3N / GLSL 330</strong> stack: sky + clouds + particles + height fog + wetness + wind + lightning. It does <strong>not</strong> require OpenGL 4.5 (no compute, no 3D textures, no froxel volumes).</p>
+<p>Demo: <code>examples/weather.mb</code> (keys <strong>1–5</strong>, <strong>L</strong> strike, WASD + mouse). Platform 64 still uses the same <code>SetWeather</code> keys.</p>
+<h2 id="what-each-reference-became">What each reference became</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>License / notes</th>
+<th>What we shipped</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/ebruneton/precomputed_atmospheric_scattering">ebruneton/precomputed_atmospheric_scattering</a></td>
+<td>BSD-3-Clause</td>
+<td><strong>Partial.</strong> Full 4D inscatter tables are huge and the reference often assumes newer sampling. We bake a <strong>256×64 transmittance LUT in Go</strong> and march <strong>12-step single scatter</strong> in <code>mbatmo</code> (GLSL 330). <code>CreateSkyBox("default")</code> also paints a CPU Bruneton-ish cubemap so a skybox is never a flat hex.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kevinmoran/Clouds">kevinmoran/Clouds</a></td>
+<td>typical sample (reimplemented)</td>
+<td>One sheet above the camera (<code>mbclouds</code>) shaded with 2D value noise. <strong>Not</strong> compute 3D Worley and <strong>not</strong> a noise volume. <code>SetClouds</code> / <code>CreateVolumetricClouds</code>. Coverage sets how much sky is cloud. Wind drifts it.</td>
+</tr>
+<tr>
+<td>LearnOpenGL skybox</td>
+<td>educational</td>
+<td>Cubemap path already existed (<code>CreateSkyBox</code> / <code>LoadSkyBox</code>). Extended, not replaced.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Polytonic/ParticleSystem">Polytonic/ParticleSystem</a></td>
+<td>typical MIT sample</td>
+<td>Behavior mapped onto <strong>our existing 3D emitters</strong> (rate, life, wind, gravity). Rain = tall camera-yaw streaks (<code>mbpart</code>). Snow/ash/wisps = soft flakes (<code>mbflake</code>).</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kevinmoran/RainShader">kevinmoran/RainShader</a></td>
+<td>typical sample</td>
+<td>Streak particles + <strong>wetness</strong> on <code>mbshadow</code> / <code>mbphysical</code> / <code>mbterrain</code>: darker upward faces + extra spec when <code>SetWeather</code> is rain/storm (or <code>SetWeatherWetness</code>).</td>
+</tr>
+<tr>
+<td><a href="https://github.com/fogleman/lightning">fogleman/lightning</a></td>
+<td>algorithm (midpoint displacement)</td>
+<td>Procedural 3D bolts (ribbon mesh + fork) + ambient/clear flash. <code>StrikeLightning</code> / storm auto.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kevinmoran/Fog">kevinmoran/Fog</a></td>
+<td>typical sample</td>
+<td>Existing linear/exp/exp² <strong>plus height falloff</strong> (<code>SetFogHeight</code> / <code>CameraFogHeight</code>). Not a froxel volume.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kevinmoran/Wind">kevinmoran/Wind</a></td>
+<td>typical sample</td>
+<td><code>SetWind(dir, strength)</code> drives particles, cloud scroll, and <strong>CPU sway</strong> on <code>SetWindSway</code> entities (grass/trees). Not a full tree vertex-skin system.</td>
+</tr>
+</tbody>
+</table>
+<p>Reimplemented in-tree. We do <strong>not</strong> vendor those repos or require their assets.</p>
+<h2 id="commands">Commands</h2>
+<p>See <code>docs/COMMANDS.md</code> (Weather). Short list:</p>
+<ul>
+<li><code>SetWeather</code> (default <strong>1.5s</strong> blend) / <code>SetWeatherTransition(mode$, intensity, seconds)</code> / <code>SetWeatherIntensity</code> / <code>Weather$</code> / <code>WeatherIntensity</code></li>
+<li><code>SetWind</code> / <code>SetWeatherWind</code> / <code>SetWindSway</code></li>
+<li><code>CreateAtmosphere</code> / <code>SetAtmosphere</code> / <code>SetSunDirection</code> / Rayleigh / Mie / turbidity</li>
+<li><code>SetClouds</code> / <code>CreateVolumetricClouds</code> / coverage / density / speed</li>
+<li><code>StrikeLightning</code> <code>[x,y,z]</code> or six-point bolt — thunder delay = distance/343; quieter/lower pitch when far. Missing <code>thunder.ogg</code> prints once and uses a generated Oto rumble (does not End).</li>
+<li><code>SetWeatherWetness</code> / <code>SetSurfaceWetness</code> / <code>WeatherWetness</code> / <code>SetWeatherDryingSpeed</code></li>
+<li><code>SetCameraRain on</code> — lightweight fullscreen streaks (rain/storm + high wetness)</li>
+<li><code>SetFog</code> / <code>CameraFog*</code> / <code>SetFogHeight</code> / <code>EnableHeightFog</code></li>
+</ul>
+<h2 id="transitions">Transitions</h2>
+<p><code>SetWeatherTransition</code> sets <code>targetMode</code> / <code>targetIntensity</code> / <code>targetWind*</code> and lerps wind, fog, clouds, ambient, and intensity with a smoothstep. Fog and wind are <strong>not</strong> snapped.</p>
+<p><strong>Particle crossfade = rate ramp</strong> (not a transparent pile-up): outgoing weather emitters scale <code>rate</code> to 0 over the duration; incoming emitters spawn immediately at a low rate and ramp up. A slight alpha fade is applied. At <code>t &gt;= 1</code>, <code>mode = targetMode</code> and the old emitters are freed.</p>
+<h2 id="wetness">Wetness</h2>
+<p>Rain/storm: <code>wetness += precipRate * dt</code> (from intensity). Clear: <code>wetness -= dryingSpeed * dt</code> (default <code>0.01</code>). Clamped 0–1 and pushed as the <code>Wetness</code> uniform on terrain / <code>mbshadow</code>. <code>SetSurfaceWetness</code> / <code>SetWeatherWetness</code> lock the value (<code>wetOwned</code>).</p>
+<p>Rain/snow particles that die or reach <code>TerrainHeight</code> / water spawn a ground splash ring or a water wake impulse (<code>wakeImpulse</code> / splash).</p>
+<h2 id="honest-33-limits">Honest 3.3 limits</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bruneton full precompute (4D inscatter + multiple scatter)</td>
+<td><strong>Partial</strong> — LUT + single scatter only</td>
+</tr>
+<tr>
+<td>True volumetric clouds (3D noise / compute)</td>
+<td><strong>No</strong> — one 2D noise cloud sheet</td>
+</tr>
+<tr>
+<td>Froxel / raymarched fog</td>
+<td><strong>No</strong> — distance + height exp</td>
+</tr>
+<tr>
+<td>Rain wetting as a screen-space post</td>
+<td><strong>Partial</strong> — material wetness + optional camera streaks (<code>SetCameraRain</code>)</td>
+</tr>
+<tr>
+<td>Wind on skinned trees</td>
+<td><strong>No</strong> — entity pitch/roll sway</td>
+</tr>
+<tr>
+<td>OpenGL 4.5</td>
+<td><strong>Never required</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Water still scales Gerstner with storm (<code>docs/WATER.md</code>). Shadows stay on.</p>
+</main>
+</body>
+</html>

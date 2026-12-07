@@ -1,0 +1,8 @@
+# Programs for each OS: stored byte for byte
+*.exe binary
+*.dll binary
+bin/moon binary
+bin/moonsls binary
+bin/neutralino-* binary
+moonBASIC-linux binary
+moonBASIC.app/** binary

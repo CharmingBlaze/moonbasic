@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI and the profiler · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="ui-and-the-profiler">UI and the profiler</h1>
+<p>Two UI stacks share the 3D window. Dear ImGui is immediate: you call <code>Gui*</code> every frame and the panel is drawn after the scene. G3N widgets are nodes: you create them once and they stay on the window. 2D games use <code>Text</code>, <code>DrawImage</code>, and sprites instead. ImGui and G3N widgets need <code>Graphics3D</code>.</p>
+<h2 id="a-panel">A panel</h2>
+<pre><code class="language-basic">Graphics3D 1280, 720, 0, 2
+While Not KeyDown(1)
+    GuiBegin &quot;Game&quot;
+    GuiText &quot;Health&quot;
+    If GuiButton(&quot;Pause&quot;) Then paused = 1
+    GuiEnd
+    RenderWorld
+    Flip
+Wend
+</code></pre>
+<p><code>GuiBegin</code> opens a window. <code>GuiEnd</code> closes it. A missing <code>GuiEnd</code> is closed on <code>Flip</code>. <code>GuiButton</code> returns 1 on the frame it is clicked. <code>GuiSlider</code> returns the value, and passing the old value back in keeps the slider where the script put it.</p>
+<h2 id="theme-scale-and-type">Theme, scale, and type</h2>
+<p><code>UITheme "dark"</code> or <code>"light"</code> is ImGui's dark or light style. The choice is remembered if you call it before the first panel. <code>UIScale n</code> sets the font scale, clamped from 0.5 to 3.</p>
+<p><code>UIWrap width</code> is the wrap width for <code>GuiTextWrapped</code>. <code>UIAlign 0</code> is left, <code>1</code> centres, <code>2</code> is right. Alignment applies to <code>GuiText</code> and <code>GuiTextWrapped</code>.</p>
+<p><code>GuiRich</code> reads color tags in the string. <code>{#rrggbb}</code> sets the color. <code>{#}</code> or <code>{}</code> returns to the default. The tag is not drawn.</p>
+<pre><code class="language-basic">UITheme &quot;light&quot;
+UIScale 1.25
+UIAlign 1
+GuiRich &quot;{#c45c26}Paused{#}  press P&quot;
+</code></pre>
+<h2 id="rows-columns-anchors">Rows, columns, anchors</h2>
+<p><code>GuiSameLine</code> puts the next widget on the current row. <code>GuiHBox count [, gap]</code> does that for the next <code>count</code> buttons, text lines, sliders, or checkboxes, with <code>gap</code> pixels between them (default 8).</p>
+<p><code>GuiColumns n</code> starts an ImGui column row. There is no cell spanning.</p>
+<p><code>GuiAnchor x, y</code> places the next <code>GuiBegin</code> window. Both numbers are 0 to 1 across the framebuffer. <code>1, 0</code> is the top right. The window's own corner follows the same fraction, so <code>1, 1</code> sits the window's bottom-right on the screen's bottom-right.</p>
+<p><code>UINav flags</code> turns on ImGui navigation. <code>1</code> is keyboard, <code>2</code> is gamepad, <code>3</code> is both. Call it any time. It is applied when the ImGui context exists.</p>
+<h2 id="g3n-widgets">G3N widgets</h2>
+<p><code>CreatePanel</code>, <code>CreateButton</code>, <code>CreateLabel</code>, <code>CreateSlider</code>, <code>CreateCheckbox</code>, and <code>CreateEdit</code> are scene-graph widgets. <code>SetWidgetPos e, x, y</code> is pixels from the top left. <code>SetWidgetAnchor e, ax, ay</code> pins the widget to a fraction of the window, using the widget's size so <code>1, 0</code> sits on the right edge.</p>
+<p><code>TweenWidget e, x, y, seconds</code> slides it there. A duration of 0 moves it on this call. The slide uses the frame delta. It does not ease.</p>
+<pre><code class="language-basic">b = CreateButton(&quot;OK&quot;)
+SetWidgetAnchor b, 1, 1
+TweenWidget b, 24, 24, 0.4
+</code></pre>
+<p>Anchors are reapplied every frame from the window size. A tween and an anchor on the same widget fight. Use one.</p>
+<h2 id="what-this-is-not">What this is not</h2>
+<p>There is no nine-slice on ImGui. <code>DrawNineSlice image, x, y, w, h, border</code> is a 2D image: the corners stay the border size, and the edges and the centre stretch. There is no localization table, no screen reader, and no extra widget toolkit. Compose <code>Gui*</code> or the G3N widgets.</p>
+<h2 id="profiler">Profiler</h2>
+<p><code>ShowProfiler 1</code> draws the corner overlay: FPS, frame time, script, physics, render, GPU, draws, triangles, heap, and GC.</p>
+<p>Per function, the interpreter records inclusive time and exclusive time. Exclusive time is the function minus the functions it called. <code>StatsFuncMs(name$)</code> is the exclusive milliseconds since the program started. <code>StatsFuncCalls(name$)</code> is the call count. <code>StatsTopFunc$()</code> is the name with the highest exclusive time. Names are stored without case, so <code>Work</code> is <code>"work"</code>.</p>
+<p><code>StatsAssetKB(name$)</code> is the file size of a loaded mesh or texture, in kilobytes. The key is <code>"mesh "</code> or <code>"tex "</code> plus the file's base name, for example <code>"mesh hero.glb"</code>. <code>StatsAssetMB()</code> sums every tracked file. <code>StatsVRAMMB()</code> sums texture memory: the compressed byte size when the file is compressed, otherwise width × height × 4.</p>
+<p>Run from the IDE (<code>MOON_IDE=1</code>) and the runtime prints one <code>@prof</code> line on stderr about once a second. The Profiler icon in the activity bar shows the frame lines, the slowest functions, and those asset sizes. A terminal run does not print <code>@prof</code>.</p>
+</main>
+</body>
+</html>

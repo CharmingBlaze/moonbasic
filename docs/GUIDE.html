@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoonBASIC · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="moonbasic">MoonBASIC</h1>
+<p>This is the language the <code>moon</code> runtime runs, and the shape of a game written in it. Syntax in full is <a href="LANGUAGE.html">LANGUAGE.md</a>. Every command is <a href="COMMANDS.html">COMMANDS.md</a>. What is finished is <a href="STATUS.html">STATUS.md</a>.</p>
+<p>A program is a <code>.mb</code> file. <code>moon</code> lexes it, parses it, and walks the tree. The first <code>Flip</code> is the moment the window loop starts. Setup runs on the way there. Each later <code>Flip</code> presents one frame and comes back.</p>
+<pre><code class="language-powershell">go build -o moon.exe ./cmd/moon
+.\moon.exe examples\hello_console.mb
+.\moon.exe examples\spinning_cube.mb
+.\moon.exe examples\draw2d.mb
+</code></pre>
+<p><code>moon compile game.mb -o dist\game.exe</code> writes a standalone binary. <code>moon build</code> packs a folder you can ship. Both are <a href="RELEASE.html">RELEASE.md</a>. The IDE is <a href="STUDIO.html">STUDIO.md</a>.</p>
+<h2 id="a-program">A program</h2>
+<p>Names are case-insensitive. A newline or a colon starts the next statement. <code>;</code>, <code>'</code>, and <code>//</code> comment to the end of the line. <code>End</code> stops the program.</p>
+<pre><code class="language-basic">; examples/hello_console.mb
+Print &quot;moonBASIC console&quot;
+
+Function Square(n)
+    Return n * n
+End Function
+
+For i = 1 To 5
+    Print i, &quot;squared is&quot;, Square(i)
+Next
+
+If 2 + 2 = 4 Then Print &quot;math works&quot;
+End
+</code></pre>
+<p><code>Print</code> writes a line. With a window up it also draws HUD text. <code>Function</code> / <code>End Function</code> defines a function. <code>For i = 1 To 5</code> counts <code>i</code> through 1, 2, 3, 4, 5, then <code>Next</code> closes it. <code>Then</code> keeps the rest of that <code>If</code> on one line.</p>
+<h2 id="values">Values</h2>
+<p>Every number is a float. <code>1</code> and <code>1.0</code> are the same value. Strings use double quotes, and <code>""</code> inside a string is one quote. <code>True</code> and <code>Yes</code> are <code>1</code>. <code>False</code>, <code>No</code>, and <code>Null</code> are <code>0</code>. <code>Pi</code> is pi.</p>
+<p><code>0</code> and <code>""</code> are false. Any other value is true.</p>
+<p>A name that has never been written reads as <code>0</code>. <code>Strict</code> at the top of the file turns that into an error until the name is a <code>Local</code>, a <code>Global</code>, a <code>Static</code>, or a parameter.</p>
+<pre><code class="language-basic">Strict
+Local hp% = 3.9
+Local title$ = 12
+</code></pre>
+<p><code>hp%</code> is <code>3</code>. The <code>%</code> suffix truncates to an integer. <code>title$</code> is the string <code>"12"</code>. The <code>$</code> suffix stringifies. <code>#</code> marks a float and leaves the value alone. <code>yaw#</code> and <code>yaw</code> are the same variable. Prefer a plain name.</p>
+<p><code>$FFECc8</code> and <code>Hex("FFECc8")</code> are a packed colour. On a colour command they expand to red, green, and blue. Channels are 0–255. If every channel is 1 or less, they are read as 0–1, so <code>Color 0.5, 0, 0</code> is mid-red.</p>
+<p><code>[0, 2, -8]</code> is three numbers. <code>Position</code>, <code>Scale</code>, <code>Rotate</code>, and wind commands expand it to <code>x, y, z</code>.</p>
+<p><code>+</code> concatenates when either side is a string. <code>And</code>, <code>Or</code>, <code>Xor</code>, and <code>Not</code> are the boolean operators. Comparison is <code>=</code> <code>&lt;&gt;</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code>.</p>
+<h2 id="decisions-and-loops">Decisions and loops</h2>
+<pre><code class="language-basic">If hp &gt; 0 Then
+    Print &quot;up&quot;
+ElseIf hp = 0 Then
+    Print &quot;down&quot;
+Else
+    Print &quot;gone&quot;
+EndIf
+
+Select n
+    Case 1
+        Print &quot;one&quot;
+    Case 2, 3
+        Print &quot;few&quot;
+    Case 4 To 9
+        Print &quot;more&quot;
+    Default
+        Print &quot;other&quot;
+End Select
+
+While n &lt; 3
+    n = n + 1
+Wend
+
+Repeat
+    n = n + 1
+Until n = 5
+
+Do
+    n = n + 1
+    If n = 8 Then Exit Do
+Loop
+</code></pre>
+<p><code>Wend</code> and <code>End While</code> both close <code>While</code>. <code>Do While cond</code> tests at the top. <code>Do</code> … <code>Loop Until cond</code> tests at the bottom. <code>Exit For</code>, <code>Exit While</code>, <code>Exit Repeat</code>, and <code>Exit Do</code> leave that loop. A bare <code>Exit</code> leaves the nearest one. <code>Exit Function</code> returns <code>0</code>.</p>
+<h2 id="functions-types-and-data">Functions, types, and data</h2>
+<p>Inside a function, a new name is local. <code>Global n</code> with no value keeps using the existing global. <code>Static n = 0</code> keeps <code>n</code> across calls; the first call starts at the written value.</p>
+<pre><code class="language-basic">Function Add(a, b = 10)
+    Return a + b
+End Function
+
+Function Cut(n As Integer) As Integer
+    Return n + 0.9
+End Function
+</code></pre>
+<p><code>As</code> accepts <code>Integer</code>, <code>Float</code>, <code>String</code>, <code>Bool</code>, or a type name. <code>Integer</code> truncates. A default may use an earlier parameter. <code>Return a, b</code> and <code>a, b = F()</code> pack and unpack several values. The function still returns one value; that value holds the list.</p>
+<p><code>@Add</code> is a function value. <code>f = Function()</code> … <code>End Function</code> is an anonymous function. Call either with <code>f()</code>.</p>
+<p><code>Type</code> and <code>Struct</code> are the same. <code>Player(3)</code> or <code>New(Player)</code> builds one. Assignment shares it. <code>Copy(hero)</code> is a separate one. Methods use <code>Self</code> (or <code>This</code>).</p>
+<pre><code class="language-basic">Type Enemy
+    Field hp, x, y
+    Method Hurt(n)
+        Self.hp = Self.hp - n
+    End Method
+End Type
+
+e1 = New(Enemy)
+e1.hp = 4
+For e = Each(Enemy)
+    e.Hurt(1)
+Next
+Delete e1
+</code></pre>
+<p><code>For e = Each(Enemy)</code> walks instances made with <code>New</code>. <code>Delete</code> drops one. <code>Erase name</code> clears one array, type, map, or function variable. <code>Erase All</code> does that for every global of those kinds. Entity ids stay.</p>
+<p><code>Dim scores(10)</code> is indexes <code>0</code> through <code>10</code>. <code>Dim pads(8) As Pad</code> is the same Blitz count. <code>Dim plat As Platform(4)</code> is indexes <code>0</code> through <code>3</code>. <code>Redim</code> builds a new array and copies the overlapping slots. <code>scores(i)</code> and <code>scores[i]</code> are the same index.</p>
+<p><code>CreateList()</code> grows with <code>ListAdd</code>. <code>CreateMap()</code> stores by string key, ignoring case. A missing key is <code>0</code>.</p>
+<pre><code class="language-basic">lst = CreateList()
+ListAdd lst, &quot;sword&quot;
+Print ListGet(lst, 0)
+
+m = CreateMap()
+m(&quot;hp&quot;) = 3
+Print MapGet(m, &quot;HP&quot;)
+</code></pre>
+<p><code>Const MaxLives = 3</code> is a compile-time name. <code>Data 10, 20, "ok"</code> / <code>Read a, b, s$</code> / <code>Restore</code> walk one program-wide pointer. <code>Read coin.x, coin.y</code> writes fields; <code>coin</code> must already be a struct.</p>
+<p><code>Include "lib.mb"</code> splices that file in. <code>Import "lib.mb" As Math</code> prefixes its functions and types, so you call <code>Math.Double(2)</code>. <code>Namespace Util</code> … <code>End Namespace</code> does the same prefix in this file.</p>
+<pre><code class="language-basic">Try
+    ReadText &quot;missing.txt&quot;
+Catch err$
+    Print err$
+End Try
+</code></pre>
+<p><code>Catch</code> receives the error text. A failed <code>Assert cond, "why"</code> is that kind of error, and it stops the program when nothing catches it. <code>DebugLog</code> and the <code>debug&gt;</code> prompt are <a href="LANGUAGE.html#debugging">LANGUAGE.md</a>.</p>
+<p><code>CreateStateMachine()</code> returns an id. The first <code>AddState</code> is the current state. <code>UpdateState</code> calls the function named for that state.</p>
+<pre><code class="language-basic">sm = CreateStateMachine()
+AddState sm, &quot;idle&quot;, &quot;OnIdle&quot;
+Function OnIdle()
+    Print StateName(sm)
+End Function
+UpdateState sm
+</code></pre>
+<h2 id="the-frame">The frame</h2>
+<p>One program has one display mode.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>3D</th>
+<th>2D</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open</td>
+<td><code>Graphics3D w, h</code></td>
+<td><code>Graphics2D w, h</code> (or <code>Graphics</code>)</td>
+</tr>
+<tr>
+<td>Window</td>
+<td>G3N, OpenGL 3.3</td>
+<td>Ebiten</td>
+</tr>
+<tr>
+<td>Objects</td>
+<td>meshes, cameras, lights</td>
+<td>sprites, tilemaps, <code>Rect</code></td>
+</tr>
+<tr>
+<td>Step</td>
+<td><code>UpdateWorld</code></td>
+<td><code>UpdateWorld</code></td>
+</tr>
+<tr>
+<td>Draw</td>
+<td><code>RenderWorld</code></td>
+<td><code>Cls</code>, then draw calls</td>
+</tr>
+</tbody>
+</table>
+<p><code>Flip</code> ends the frame. It yields, so it stays in the main loop, outside <code>Function</code>. Escape is <code>KeyDown(1)</code>, and it stays false until the first <code>Flip</code>. Close the window with Escape after that, or with <code>WindowShouldClose()</code>.</p>
+<p>Angles are degrees everywhere: <code>Sin</code>, <code>Cos</code>, entity <code>Turn</code>, and <code>PointEntity</code>. Y is up. Yaw <code>0</code> faces +Z, so forward is <code>x + Sin(yaw) * dist</code> and <code>z + Cos(yaw) * dist</code>.</p>
+<p>Handles are integers. <code>CreateCube()</code> returns one. <code>cube.Position(0, 1, 0)</code> is <code>PositionEntity cube, 0, 1, 0</code>, and the setter returns the handle, so calls chain:</p>
+<pre><code class="language-basic">box = CreateCube().Scale(1, 1, 1).Position([0, 1, 0]).Color($FFECc8)
+</code></pre>
+<p>Topic names are the same commands: <code>Math.Sin</code>, <code>String.Upper</code>, <code>Input.KeyDown</code>, <code>Time.Delta</code>, <code>Entity.SetPos</code>, <code>File.Read</code>, <code>Json.Load</code>, <code>Sound.Play</code>, <code>Net.Host</code>. <code>Entity.SetPos(cube, 0, 1, 0)</code> and <code>cube.SetPos(0, 1, 0)</code> both move that cube.</p>
+<p><code>DeltaTime()</code> is seconds since the last frame. Move with <code>Approach(x, target, speed * DeltaTime())</code> so the speed stays in units per second. <code>SetTimeScale(0.5)</code> slows <code>UpdateWorld</code> (physics, tweens, path follows) and leaves <code>DeltaTime</code> alone. A scale of <code>0</code> still steps at full speed.</p>
+<h2 id="a-3d-scene">A 3D scene</h2>
+<pre><code class="language-basic">Graphics3D 960, 600
+camera = CreateCamera()
+PositionEntity camera, 0, 2, -6
+CreateLight()
+
+cube = CreateCube()
+PositionEntity cube, 0, 0, 0
+
+While Not KeyDown(1)
+    TurnEntity cube, 0, 40 * DeltaTime(), 0
+    UpdateWorld
+    RenderWorld
+    Flip
+Wend
+</code></pre>
+<p><code>Graphics3D</code> opens the window. <code>CreateCamera</code> looks down +Z from the origin, so the sample moves it back to <code>(0, 2, -6)</code>. <code>CreateLight</code> is a directional light. <code>TurnEntity</code> adds degrees of pitch, yaw, roll this frame. <code>UpdateWorld</code> steps physics and animation. <code>RenderWorld</code> draws. <code>Flip</code> shows it.</p>
+<p><code>examples/spinning_cube.mb</code> is this loop. <code>examples/lights.mb</code> adds fog and shadows. <code>examples/playground.mb</code> is the mesh primitives: cube, sphere, cylinder, cone, plane, capsule, wedge.</p>
+<p>A mesh from a file is <code>LoadMesh "hero.glb"</code>. Paths resolve next to the <code>.mb</code> file, then inside <code>OpenPak</code> if you opened one. Formats are <a href="ASSETS.html">ASSETS.md</a>.</p>
+<h2 id="a-2d-scene">A 2D scene</h2>
+<pre><code class="language-basic">Graphics2D 960, 540
+x# = 40
+vx# = 180
+
+While Not KeyDown(1)
+    Cls
+    x = x + vx * DeltaTime()
+    If x &lt; 0 Or x &gt; GraphicsWidth() Then vx = -vx
+    Color 240, 200, 80
+    Oval x, 200, 48, 48
+    Flip
+Wend
+</code></pre>
+<p><code>Cls</code> clears to <code>ClsColor</code>. <code>Oval</code>, <code>Rect</code>, <code>Line</code>, and <code>Text</code> draw immediately. Sprites, sheets, cameras, and tilemaps are the rest of the 2D section in <a href="COMMANDS.html">COMMANDS.md</a>. <code>examples/draw2d.mb</code> and <code>examples/platform2d.mb</code> are the demos.</p>
+<h2 id="a-falling-ball">A falling ball</h2>
+<p>A mesh is a picture. A body is what the physics step moves. <code>CreateRigidBodyBox</code> and <code>CreateRigidBodySphere</code> attach a body to a mesh you already built. The last number is the motion: <code>0</code> stays put, <code>1</code> falls. <code>UpdateWorld</code> advances the simulation. <code>Flip</code> presents the frame, and it steps physics too when this frame has not already called <code>UpdateWorld</code>. Calling both still steps once. The samples call both so the draw follows the step.</p>
+<p>Space adds an upward impulse. <code>Raycast</code> asks what sits on a line and stores the hit in <code>PickedY</code>. Run <code>examples/jolt_drop.mb</code> for the same scene with a HUD.</p>
+<pre><code class="language-basic">Graphics3D 960, 600
+CameraClsColor 18, 20, 28
+cam = CreateCamera().Position([0, 6, -14]).Rotate(18, 0, 0)
+CreateLight()
+
+ground = CreateCube().Scale(8, 0.2, 8).Position([0, 0, 10]).Color(50, 56, 70)
+CreateRigidBodyBox ground, 8, 0.2, 8, 0
+
+ball = CreateSphere().Position([0, 8, 10]).Color(80, 190, 255)
+CreateRigidBodySphere ball, 1, 1
+
+While Not KeyDown(1)
+    If KeyHit(KEY_SPACE) Then ApplyImpulse ball, 0, 6, 0
+    UpdateWorld
+    Raycast 0, 12, 10, 0, -20, 0
+    RenderWorld
+    Text 16, 16, &quot;hit y &quot; + Int(PickedY())
+    Flip
+Wend
+</code></pre>
+<p><code>PhysicsBackend$()</code> is <code>"jolt"</code> on Windows, Linux amd64/arm64, and macOS ARM. <code>-tags nojolt</code> is the sphere-and-box fallback. Joints, cloth, grab, and vehicles are <a href="PHYSICS.html">PHYSICS.md</a> and <a href="VEHICLES.html">VEHICLES.md</a>.</p>
+<h2 id="walking">Walking</h2>
+<p><code>CreateFPSController</code> puts a character capsule on a pivot and parents the view to <code>cam</code>. Each frame, <code>GetAxis</code> turns a pair of keys into <code>-1</code>, <code>0</code>, or <code>1</code>, and <code>UpdateFPS</code> applies that wish, the mouse, and jump. Call it before <code>UpdateWorld</code>, which is what actually moves the capsule. The mouse is hidden so looking does not fight the cursor. Escape is ignored for the first frames, which is why the sample counts <code>frames</code> before <code>KeyHit</code>.</p>
+<p>The full arena, pillars, and shadows are <code>examples/fps_controller.mb</code>. Third person is <code>examples/tps_controller.mb</code>. Overhead aim is <code>examples/topdown_controller.mb</code>. A side view is <code>examples/platformer_controller.mb</code>.</p>
+<pre><code class="language-basic">Graphics3D 1280, 720
+HidePointer
+CameraClsColor 40, 50, 70
+cam = CreateCamera()
+CreateLight()
+
+ground = CreateCube().Scale(40, 0.25, 40).Color(45, 80, 60)
+CreateRigidBodyBox ground, 40, 0.25, 40, 0
+
+player = CreatePivot().Position([0, 2, 0])
+CreateFPSController player, cam, 1.8, 0.4, 6.5, 11.5, 9.5
+
+frames = 0
+While 1
+    frames = frames + 1
+    If frames &gt; 8 And KeyHit(KEY_ESCAPE) Then Exit
+    UpdateFPS player, GetAxis(KEY_A, KEY_D), GetAxis(KEY_S, KEY_W), KeyHit(KEY_SPACE), KeyDown(KEY_LEFT_SHIFT), KeyDown(KEY_LEFT_CONTROL), 0.18
+    UpdateWorld
+    RenderWorld
+    Text 20, 20, &quot;grounded &quot; + IsFPSGrounded(player)
+    Flip
+Wend
+</code></pre>
+<p><code>UpdateFPS</code> uses the real frame time, capped at 50 ms. <code>SetTimeScale</code> slows physics and tweens, and it does not slow this controller.</p>
+<h2 id="a-named-key-and-a-save">A named key and a save</h2>
+<p><code>BindAction</code> gives a key a name you can check later. Binding <code>"jump"</code> twice, once to Space and once to a gamepad button, makes <code>ActionHit("jump")</code> true for either. <code>ActionDown</code> stays true while the key is held. <code>ActionHit</code> is true only on the frame it went down.</p>
+<p><code>SaveSlot</code> writes <code>saves/slotN.txt</code> next to the script. <code>LoadSlot$</code> reads it back, or <code>""</code> when that file is not there yet. F5 stores the player's place. F9 puts the pivot back. A missing file on F9 leaves the player where they are.</p>
+<pre><code class="language-basic">BindAction &quot;jump&quot;, KEY_SPACE
+BindAction &quot;quicksave&quot;, KEY_F5
+BindAction &quot;quickload&quot;, KEY_F9
+
+Function Remember(e)
+    SaveSlot 1, EntityX(e) + &quot;,&quot; + EntityY(e) + &quot;,&quot; + EntityZ(e)
+End Function
+</code></pre>
+<p>Inside the frame, after <code>UpdateFPS</code>:</p>
+<pre><code class="language-basic">If ActionHit(&quot;jump&quot;) Then UpdateFPS player, 0, 0, 1, 0, 0, 0.18
+If ActionHit(&quot;quicksave&quot;) Then Remember(player)
+If ActionHit(&quot;quickload&quot;) Then
+    slot$ = LoadSlot$(1)
+EndIf
+</code></pre>
+<p><code>ReadText</code> and <code>WriteText</code> are a whole file. <code>TableCreate</code> keeps rows of strings and <code>TableSave</code> writes them as JSON. <code>Try</code> / <code>Catch err$</code> receives the text when a read fails.</p>
+<h2 id="a-door-that-eases-open">A door that eases open</h2>
+<p><code>TweenPosition</code> records a start and a goal and moves the mesh over <code>seconds</code> during <code>UpdateWorld</code>. The ease is <code>linear</code>, <code>in</code>, <code>out</code>, <code>inout</code>, <code>smooth</code>, or <code>smoother</code>. <code>TweenRotation</code> and <code>TweenColor</code> use the same clock. Press E once. A second press starts another tween from wherever the door is.</p>
+<pre><code class="language-basic">door = CreateCube().Scale(1.2, 2.4, 0.15).Position([2, 1.2, 6]).Color(120, 80, 50)
+open = 0
+
+While Not KeyDown(1)
+    If KeyHit(KEY_E) Then
+        If open = 0 Then
+            TweenPosition door, 2, 1.2, 4, 0.45, &quot;out&quot;
+            open = 1
+        Else
+            TweenPosition door, 2, 1.2, 6, 0.45, &quot;in&quot;
+            open = 0
+        EndIf
+    EndIf
+    UpdateWorld
+    RenderWorld
+    Flip
+Wend
+</code></pre>
+<p><code>SetTimeScale(0.35)</code> makes that door, and any falling body, take longer. <code>DeltaTime()</code> stays the real gap between frames, so a hand-rolled <code>x = x + speed * DeltaTime()</code> does not slow down with it. A scale of <code>0</code> is stored and then stepped as full speed.</p>
+<h2 id="a-2d-jump">A 2D jump</h2>
+<p>2D uses Ebiten. <code>Graphics2D</code> and <code>Graphics3D</code> do not share a window. <code>Physics2D</code> turns Chipmunk on, and <code>Gravity2D 0, 900</code> is pixels per second squared. The sprite and the body are one handle: <code>CreateCharacter2D player, 24, 48</code> follows that sprite. <code>MoveCharacter2D</code> wants <code>-1</code> to <code>1</code> every frame, and <code>UpdateWorld</code> writes the body back onto the sprite. <code>Cls</code> clears the screen shapes. The sprite itself is drawn by the 2D world. Ledges, a one-way platform, and a sensor are <code>examples/platformer2d_physics.mb</code>.</p>
+<pre><code class="language-basic">Graphics2D 800, 480
+Physics2D
+Gravity2D 0, 900
+floor = CreateSprite(CreateImage(800, 40))
+PositionSprite floor, 400, 460
+CreateBox2D floor, 800, 40, 0, 0
+player = CreateSprite(CreateImage(24, 48))
+PositionSprite player, 80, 360
+SpriteColor player, 80, 190, 255
+CreateCharacter2D player, 24, 48
+
+While Not KeyDown(1)
+    dx = 0
+    If KeyDown(KEY_LEFT) Then dx = -1
+    If KeyDown(KEY_RIGHT) Then dx = 1
+    MoveCharacter2D player, dx
+    If KeyHit(KEY_SPACE) Then JumpCharacter2D player
+    UpdateWorld
+    Cls
+    Flip
+Wend
+</code></pre>
+<h2 id="two-programs-one-room">Two programs, one room</h2>
+<p><code>Net.Host(1973)</code> opens a port. <code>Net.Join</code> in the same process connects to it, which is how <code>examples/net_echo.mb</code> checks the wire without a second machine. <code>Net.Say</code> sends a line. <code>NetRecv</code> is true when something is waiting, and <code>NET_RECEIVE</code> means that something is chat. A real game calls <code>NetUpdate</code> every frame after <code>Graphics3D</code>. The lobby, ready flags, and who is in the room are <a href="NETWORK.html">NETWORK.md</a> and <code>examples/net_lobby.mb</code>.</p>
+<pre><code class="language-basic">If Not Net.Host(1973) Then End
+If Not Net.Join(&quot;127.0.0.1&quot;, 1973) Then End
+Net.Say &quot;hello&quot;
+ticks = 0
+While ticks &lt; 50
+    ticks = ticks + 1
+    If NetRecv() And NetEvent() = NET_RECEIVE Then
+        Print NetMsg$()
+        Exit
+    EndIf
+Wend
+NetClose
+</code></pre>
+<h2 id="what-you-see-in-the-other-samples">What you see in the other samples</h2>
+<p>Each of these is the same loop: build the world, then <code>UpdateWorld</code>, <code>RenderWorld</code>, <code>Flip</code>. The page next to the sample is the long version.</p>
+<table>
+<thead>
+<tr>
+<th>Run this</th>
+<th>What you are looking at</th>
+<th>Read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>examples/lights.mb</code></td>
+<td>A sun, fill, fog, and a shadow</td>
+<td><a href="LIGHTING.html">LIGHTING.md</a>, <a href="SHADOWS.html">SHADOWS.md</a></td>
+</tr>
+<tr>
+<td><code>examples/pbr.mb</code></td>
+<td>Metal and roughness on one material</td>
+<td><a href="PBR.html">PBR.md</a></td>
+</tr>
+<tr>
+<td><code>examples/postfx.mb</code></td>
+<td>Exposure and bloom over the whole frame</td>
+<td><a href="POSTFX.html">POSTFX.md</a></td>
+</tr>
+<tr>
+<td><code>examples/shader.mb</code></td>
+<td>A GLSL 330 program on one mesh</td>
+<td><a href="SHADERS.html">SHADERS.md</a></td>
+</tr>
+<tr>
+<td><code>examples/meshbuild.mb</code></td>
+<td>Vertices and triangles written from the script</td>
+<td><a href="MESHES.html">MESHES.md</a></td>
+</tr>
+<tr>
+<td><code>examples/outdoor.mb</code></td>
+<td>Height, grass, trees, the clock, a room, a save</td>
+<td><a href="PLAY.html">PLAY.md</a>, <a href="TERRAIN.html">TERRAIN.md</a></td>
+</tr>
+<tr>
+<td><code>examples/largeworld.mb</code></td>
+<td>Terrain and props that follow the camera</td>
+<td><a href="STREAM.html">STREAM.md</a></td>
+</tr>
+<tr>
+<td><code>examples/water.mb</code></td>
+<td>A reflective surface. Bodies on it float</td>
+<td><a href="WATER.html">WATER.md</a></td>
+</tr>
+<tr>
+<td><code>examples/weather.mb</code></td>
+<td>Rain, snow, fog, and a storm, blended</td>
+<td><a href="WEATHER.html">WEATHER.md</a></td>
+</tr>
+<tr>
+<td><code>examples/particles.mb</code></td>
+<td>A CPU emitter. <code>examples/gpu_particles.mb</code> is the large one</td>
+<td><a href="PARTICLES.html">PARTICLES.md</a></td>
+</tr>
+<tr>
+<td><code>examples/anim_blend.mb</code></td>
+<td>Idle, walk, and run sharing one skeleton</td>
+<td><a href="ANIMATION.html">ANIMATION.md</a></td>
+</tr>
+<tr>
+<td><code>examples/platformer2d_physics.mb</code></td>
+<td>A Chipmunk body, a one-way ledge, a sensor</td>
+<td><a href="COMMANDS.html">COMMANDS.md</a> 2D physics</td>
+</tr>
+<tr>
+<td><code>examples/car.mb</code></td>
+<td>Wheels, or a force fallback if Jolt vehicles are tagged off</td>
+<td><a href="VEHICLES.html">VEHICLES.md</a></td>
+</tr>
+<tr>
+<td><code>examples/input.mb</code></td>
+<td>Mouse look, a click, and a gamepad axis</td>
+<td></td>
+</tr>
+<tr>
+<td><code>examples/net_lobby.mb</code></td>
+<td>One host, a ready room, then play</td>
+<td><a href="NETWORK.html">NETWORK.md</a></td>
+</tr>
+<tr>
+<td><code>examples/nav.mb</code></td>
+<td>A baked path and a follower</td>
+<td><a href="NAV.html">NAV.md</a></td>
+</tr>
+<tr>
+<td><code>examples/gui_3d.mb</code></td>
+<td>An ImGui panel on the 3D window</td>
+<td></td>
+</tr>
+<tr>
+<td><code>examples/scene_load.mb</code></td>
+<td>A <code>.scene.json</code> level and <code>FindEntity</code></td>
+<td><a href="SCENES.html">SCENES.md</a></td>
+</tr>
+<tr>
+<td><code>examples/debug_draw.mb</code></td>
+<td>Collider wires, contacts, and <code>DebugLine</code></td>
+<td><a href="DEBUG.html">DEBUG.md</a></td>
+</tr>
+<tr>
+<td><code>examples/retro.mb</code></td>
+<td>A low-resolution palette and vertex snap</td>
+<td><a href="RETRO.html">RETRO.md</a></td>
+</tr>
+<tr>
+<td><code>examples/geo.mb</code></td>
+<td>A lon/lat origin laid onto a heightmap</td>
+<td><a href="GEO.html">GEO.md</a></td>
+</tr>
+<tr>
+<td><code>examples/ecs.mb</code></td>
+<td>A Flecs world beside the meshes</td>
+<td><a href="ECS.html">ECS.md</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-to-open-next">What to open next</h2>
+<table>
+<thead>
+<tr>
+<th>You want</th>
+<th>Open</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every keyword and type rule</td>
+<td><a href="LANGUAGE.html">LANGUAGE.md</a></td>
+</tr>
+<tr>
+<td>A command and its arguments</td>
+<td><a href="COMMANDS.html">COMMANDS.md</a></td>
+</tr>
+<tr>
+<td>Whether a feature is finished</td>
+<td><a href="STATUS.html">STATUS.md</a></td>
+</tr>
+<tr>
+<td>Clips, root motion, masks, bones</td>
+<td><a href="ANIMATION.html">ANIMATION.md</a></td>
+</tr>
+<tr>
+<td>Paths, steering, and agents</td>
+<td><a href="NAV.html">NAV.md</a></td>
+</tr>
+<tr>
+<td>Emitters, soft particles, trails</td>
+<td><a href="PARTICLES.html">PARTICLES.md</a></td>
+</tr>
+<tr>
+<td>Panels, widgets, and the profiler</td>
+<td><a href="UI.html">UI.md</a></td>
+</tr>
+<tr>
+<td>Sounds, music, buses, and echo</td>
+<td><a href="AUDIO.html">AUDIO.md</a></td>
+</tr>
+<tr>
+<td>The package that implements it</td>
+<td><a href="ARCHITECTURE.html">ARCHITECTURE.md</a></td>
+</tr>
+<tr>
+<td>A running sample</td>
+<td><code>examples\</code> next to the matching doc</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

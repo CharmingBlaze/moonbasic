@@ -2,11 +2,11 @@
 
 moonBASIC is a BASIC for making 3D and 2D games. You write a short program, press F5, and it runs in a window. When it's ready, one more key turns it into a game anyone can download and play.
 
-This page takes you from the download to a game you can share. It covers the Windows SDK.
+This page takes you from the download to a game you can share. It covers the SDK for Windows, Linux, and macOS. Folder paths below use Windows `\`; on Linux and macOS they are `/`.
 
 ## 1. Install
 
-1. Unzip `moonBASIC-2.0.0-windows-amd64.zip` somewhere you keep programs, such as `Documents\moonBASIC` or `C:\moonBASIC`.
+1. Unzip `moonBASIC-2.1.0-windows-amd64.zip` somewhere you keep programs, such as `Documents\moonBASIC` or `C:\moonBASIC`.
 2. Open the folder and double-click **moonBASIC.exe**.
 
 There is no installer, and nothing is added to the system. To uninstall, delete the folder (and, if you like, the two folders under [Where moonBASIC keeps things](#where-moonbasic-keeps-things)).
@@ -14,6 +14,22 @@ There is no installer, and nothing is added to the system. To uninstall, delete 
 The first time you run it, Windows may say *"Windows protected your PC"*. That's because the program is new and not yet signed. Click **More info**, then **Run anyway**.
 
 **You need:** Windows 10 or 11 (64-bit) and a graphics card or chip that supports OpenGL 3.3. That's almost any PC made since 2012. Keep its graphics driver up to date.
+
+### Linux
+
+Pick one:
+
+- **Tarball:** `tar -xzf moonBASIC-2.1.0-linux-amd64.tar.gz`, then run `./moonbasic` in that folder.
+- **AppImage:** `chmod +x moonBASIC-x86_64.AppImage`, then run it. `./moonBASIC-x86_64.AppImage moon run game.mb` is the command line.
+- **Flatpak:** `flatpak install moonBASIC.flatpak`, then `flatpak run io.github.CharmingBlaze.moonBASIC`.
+
+**You need:** 64-bit x86 Linux with X11 or XWayland, OpenGL 3.3 (Mesa or your GPU's driver), and, for the editor's window, WebKitGTK (`libwebkit2gtk-4.1`, already on most desktops; Ubuntu: `sudo apt install libwebkit2gtk-4.1-0`). The Flatpak brings its own.
+
+### macOS
+
+Unpack `moonBASIC-2.1.0-darwin-arm64.tar.gz` (Apple silicon) or `-darwin-amd64` (Intel) and open **moonBASIC.app**. It isn't notarized yet, so the first time, right-click it and choose **Open**, then **Open** again. If macOS says it is damaged, run `xattr -dr com.apple.quarantine moonBASIC.app` in Terminal.
+
+**You need:** macOS 12 or later. On Intel Macs 3D physics uses moonBASIC's built-in engine instead of Jolt: everything runs, but vehicles, cloth, and joints are simpler.
 
 ### What's in the folder
 
@@ -27,7 +43,7 @@ The first time you run it, Windows may say *"Windows protected your PC"*. That's
 | `extras\` | Support for other editors (VS Code). |
 | `bin\` | The compiler and the parts the editor uses. You don't need to open it. |
 
-Keep the folder together: moonBASIC.exe looks for `bin\` beside it.
+Keep the folder together: moonBASIC.exe (`moonbasic` on Linux) looks for `bin\` beside it. On macOS everything is inside moonBASIC.app.
 
 ## 2. Your first program
 
@@ -124,11 +140,11 @@ A project's `moon.json` sets how the game is packaged. The parts you'll want:
 
 If a release build closes at once, look for `<game name>.log` beside the .exe: it has the error.
 
-**Building for Linux or macOS:** each needs moonBASIC on that system. A Windows build runs on Windows.
+**Building for Linux or macOS:** build on that system: each OS's moonBASIC builds games for itself. On Linux, Build makes a folder with the game program in it; on macOS, a `.app`. A Windows build runs on Windows.
 
 ## 6. From the command line (optional)
 
-Everything the editor does, `bin\moon.exe` does from a command prompt.
+Everything the editor does, `bin\moon.exe` does from a command prompt (`bin/moon` on Linux, `moonBASIC.app/Contents/MacOS/bin/moon` on macOS).
 
 ```
 bin\moon examples\spinning_cube.mb                 run a program

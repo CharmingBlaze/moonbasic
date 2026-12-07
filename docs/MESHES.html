@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building meshes · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="building-meshes">Building meshes</h1>
+<p>Scripts can make a mesh from vertices and triangles, and read or change the vertices of any mesh: one from <code>CreateMesh</code>, a primitive (<code>CreateCube</code>, <code>CreateSphere</code>, …), or a loaded model's part.</p>
+<p><img alt="A rippling grid and a pyramid built from a script" src="images/meshbuild.png" /></p>
+<pre><code class="language-basic">m = CreateMesh()
+a = AddVertex(m, -1, 0, -1, 0, 1)   ; x, y, z [, u, v]
+b = AddVertex(m,  1, 0, -1, 1, 1)
+c = AddVertex(m,  0, 0,  1, 0.5, 0)
+AddTriangle(m, a, c, b)
+VertexColor(m, c, 255, 120, 0)
+UpdateMesh(m)
+</code></pre>
+<p>A mesh is an ordinary entity: position it, texture it, give it a material or a physics body like any other.</p>
+<h2 id="commands">Commands</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateMesh([parent])</code></td>
+<td>An empty mesh entity</td>
+</tr>
+<tr>
+<td><code>AddVertex(m, x, y, z [, u, v])</code></td>
+<td>Add a vertex; returns its index, counting from 0</td>
+</tr>
+<tr>
+<td><code>AddTriangle(m, v0, v1, v2)</code></td>
+<td>Add a triangle; returns its index. Counter-clockwise seen from the front</td>
+</tr>
+<tr>
+<td><code>VertexCoords(m, i, x, y, z)</code></td>
+<td>Move a vertex</td>
+</tr>
+<tr>
+<td><code>VertexNormal(m, i, nx, ny, nz)</code></td>
+<td>Set a normal (otherwise <code>UpdateMesh</code> smooths them for you)</td>
+</tr>
+<tr>
+<td><code>VertexColor(m, i, r, g, b)</code></td>
+<td>0–255; multiplies the material colour</td>
+</tr>
+<tr>
+<td><code>VertexTexCoords(m, i, u, v [, set])</code></td>
+<td>Texture coordinates; <code>set</code> 1 is the second UV set</td>
+</tr>
+<tr>
+<td><code>VertexX/Y/Z(m, i)</code>, <code>VertexNX/NY/NZ</code>, <code>VertexU/V(m, i [, set])</code>, <code>VertexRed/Green/Blue</code></td>
+<td>Read a vertex back</td>
+</tr>
+<tr>
+<td><code>CountVertices(m)</code>, <code>CountTriangles(m)</code>, <code>TriangleVertex(m, t, corner)</code></td>
+<td>Sizes and triangle corners (0–2)</td>
+</tr>
+<tr>
+<td><code>UpdateMesh(m)</code></td>
+<td>Send the changes to the GPU now. Changes are also sent by themselves before the next frame</td>
+</tr>
+<tr>
+<td><code>UpdateNormals(m)</code></td>
+<td>Recompute smooth normals from the triangles (after moving vertices)</td>
+</tr>
+<tr>
+<td><code>ClearMesh(m)</code></td>
+<td>Remove every vertex and triangle</td>
+</tr>
+</tbody>
+</table>
+<h2 id="notes">Notes</h2>
+<ul>
+<li><strong>Normals:</strong> a mesh whose normals you never set gets smooth normals on <code>UpdateMesh</code>. Vertices are smoothed only where triangles share them, so for hard edges give each face its own vertices (the pyramid in <code>examples/meshbuild.mb</code> does).</li>
+<li><strong>Vertex colours</strong> use the lit shader; they show with Phong materials. PBR materials ignore them.</li>
+<li><strong>Second UV set:</strong> stored in the mesh (<code>VertexTexcoord2</code>) for custom shaders; the built-in materials sample the first set.</li>
+<li><strong>Physics:</strong> a mesh body is made from the triangles when you add it; change the mesh, then re-add the body.</li>
+<li><strong>Speed:</strong> each <code>UpdateMesh</code> uploads the whole mesh. A thousand vertices every frame is fine (<code>examples/meshbuild.mb</code> does).</li>
+</ul>
+</main>
+</body>
+</html>

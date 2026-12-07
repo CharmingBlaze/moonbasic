@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assets · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="assets">Assets</h1>
+<h2 id="meshes-loadmesh-loadanimmesh">Meshes (<code>LoadMesh</code> / <code>LoadAnimMesh</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.glb</code> / <code>.gltf</code></td>
+<td>Preferred. Clips need <code>LoadAnimMesh</code>. Physical materials use <code>mbphysical</code>. <code>AttachToBone child, mesh, "JointName"</code> parents a prop to a named node in that scene graph (<code>docs/PHYSICS.md</code>).</td>
+</tr>
+<tr>
+<td><code>.obj</code></td>
+<td>+ <code>.mtl</code> if present</td>
+</tr>
+<tr>
+<td><code>.dae</code></td>
+<td>Collada</td>
+</tr>
+<tr>
+<td><code>.fbx</code></td>
+<td>Mesh triangles, normals, vertex UVs, and skin clusters (indexes, weights, limb translation). Z-up files become Y-up. A unit scale of 50 or more (centimetres) is converted to metres. Moving a limb node drags its weighted vertices. Cameras and animation clips are not read</td>
+</tr>
+<tr>
+<td><code>.stl</code></td>
+<td>ASCII or binary. Facet normals (computed when zero); corners that share a position and normal are welded, so edges stay sharp. No UVs or colours</td>
+</tr>
+<tr>
+<td><code>.ply</code></td>
+<td>ASCII or binary little-endian. Positions, normals (<code>nx ny nz</code>), UVs (<code>u v</code> / <code>s t</code>), and vertex colours (<code>red green blue</code>, uchar or float). Triangle, quad, and polygon faces are fanned. Vertex colours show under the lit shader (the default when shadows are on). Big-endian and point clouds are not read</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Large levels.</strong> <code>LoadLevel(file$ [, cell#])</code> loads a file and merges its static meshes into one mesh per material per 64 m cell. A 1500-node glTF city becomes 48 draws, and the <code>city.mb</code> example's 20,000 script-built meshes become 676. G3N pays per mesh, not per triangle, so this is what keeps a big level fast. Cells are frustum culled and hidden past the fog. <code>MergeLevel(root)</code> does the same to anything already built; doors, pickups, and anything with a body, collider, animation, or name stay separate.</p>
+<p><code>OptimizeMesh entity</code> reorders that mesh for the vertex cache, then for overdraw, and packs vertices in draw order. <code>SimplifyMesh entity [, ratio]</code> reduces the triangle count with quadric error. Both use the Go packages copied into <code>internal/meshoptim</code> and <code>internal/meshsimplify</code> from <a href="https://pkg.go.dev/m31labs.dev/gosx/assetpipe/meshoptim">m31labs.dev/gosx</a>. They do not link the meshoptimizer C++ library.</p>
+<h2 id="textures">Textures</h2>
+<p>PNG, JPEG, BMP, TGA, WebP, and (static) GIF via <code>LoadTexture</code> / <code>LoadImage</code>, and anywhere else an image is read (heightmaps, LUT strips, skybox faces, palettes). TGA covers uncompressed and RLE truecolor (15/16/24/32-bit), greyscale, and colour-mapped files, either origin; a 32-bit TGA whose alpha is all zero loads opaque. WebP is lossy or lossless. Heightmaps: PNG/JPEG grayscale (<code>LoadHeightmap</code>, <code>GenerateHeightmap</code>, <code>SaveHeightmap</code>).</p>
+<p><code>LoadTexture</code> also accepts <code>.dds</code> (DXT1, DXT3, DXT5, or 32-bit uncompressed) and <code>.ktx</code> / <code>.ktx2</code> when the image is S3TC/BC1–BC3. KTX2 Zstandard and ZLIB supercompression are inflated first. BasisLZ is not transcoded. The blocks stay compressed on the GPU (<code>EXT_texture_compression_s3tc</code> on OpenGL 3.3).</p>
+<h2 id="audio-oto">Audio (Oto)</h2>
+<p><code>.wav</code> / <code>.ogg</code> / <code>.mp3</code> / <code>.flac</code>, resampled to 44.1 kHz stereo. No OpenAL.</p>
+<p><code>LoadSound</code> decodes the whole file to PCM so it can start instantly and overlap. <code>LoadMusic</code> streams: it checks the file decodes, then each <code>PlayMusic</code> decodes from disk (or the file extracted from an <code>OpenPak</code> archive) a block at a time while it plays, so a long track never sits in memory as PCM. Music loops by reopening the file at its end; <code>SetMusicVolume</code>, <code>StopMusic</code>, and <code>SetSoundPitch</code> work as before.</p>
+<h2 id="packaging">Packaging</h2>
+<p><code>moon build game.mb -o dist</code> copies the interpreter, the <code>.mb</code> files, quoted asset paths, <code>assets/</code> and <code>scenes/</code>, and natives from <code>third_party/$GOOS</code>. It warns about quoted paths that do not exist (<code>-strict</code> fails the build). <code>-pak</code> or <code>-profile release</code> puts the assets in one <code>&lt;name&gt;.pak</code> zip that the game opens at startup; loose files still win over it. Zip <code>dist</code> and run from that folder. Details: <a href="RELEASE.html">RELEASE.md</a>.</p>
+<h2 id="scene-files">Scene files</h2>
+<ul>
+<li><code>LoadScene "setup.mb"</code> — run setup (no <code>Flip</code> / <code>End</code>).</li>
+<li><code>SaveScene "level.scene.json"</code> / <code>LoadScene "level.scene.json" [, additive]</code> — scene format v2: stable uids, names, tags, materials, bodies, lights, cameras, environment, and prefab references with overrides. <a href="SCENES.html">SCENES.md</a> is the reference.</li>
+<li><code>SceneSave</code> — the older runtime dump (primitive <code>kind</code>, <code>LoadMesh</code> <code>src</code>, parent, transform, tint, visibility, lights, cameras, controller and body velocities, joints). Good for save games.</li>
+<li><code>LoadScene "dump.json"</code> — rebuilds a <code>SceneSave</code> dump: tagged primitives, meshes from <code>src</code>, lights, camera frustum. Pre-1.0 dumps without <code>kind</code> still spawn cubes.</li>
+</ul>
+<h2 id="hot-reload">Hot reload</h2>
+<p>While a game runs from the IDE (<code>MOON_IDE=1</code>) or with <code>moon run game.mb -watch</code>, the engine checks the files it loaded about twice a second, between frames, and reloads the ones that changed. Built and compiled games leave it off. <code>SetHotReload on</code> turns it on or off from the script, and <code>HotReloadEnabled()</code> reports it.</p>
+<table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>What reloads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LoadTexture</code></td>
+<td>The image is decoded into the same texture, so every entity, material, and sprite using the handle shows it</td>
+</tr>
+<tr>
+<td><code>LoadMesh</code></td>
+<td>The entity keeps its handle, transform, visibility, parent, child entities, colour, alpha, texture, and <code>SetShader</code> program. Other material settings come from the file again. Physics shapes and <code>LoadAnimMesh</code> entities are not rebuilt</td>
+</tr>
+<tr>
+<td><code>LoadImage</code></td>
+<td>Redrawn in place; in 2D, a resized image is swapped into its sprites and emitters</td>
+</tr>
+<tr>
+<td><code>LoadShader</code> / <code>CreateShader</code> with files</td>
+<td>Both files are read and validated again; bound entities switch to the new program</td>
+</tr>
+<tr>
+<td>The script and its <code>Include</code> files</td>
+<td>Functions are replaced, as <code>ReloadScripts</code> does. The main loop that is already running keeps going. Under the IDE the saved tab is watched, not the temp run copy</td>
+</tr>
+</tbody>
+</table>
+<p>Each reload prints one line, such as <code>HotReload: texture gfx/crate.png</code>. A file that fails to load prints the error and the old asset stays, so the game keeps running; fix the file and save again. Files read from a pak (<code>OpenPak</code>) are not watched.</p>
+<p><code>OnAssetReloaded "fn"</code> calls <code>Function fn(path$)</code> after each reload, and <code>AssetChanged(path$)</code> returns True once after that file reloaded, for state the script derives from an asset. <code>ReloadTexture(tex [, file$])</code>, <code>ReloadMesh(ent)</code>, and <code>ReloadScripts</code> do the same by hand.</p>
+</main>
+</body>
+</html>

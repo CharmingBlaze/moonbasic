@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vehicles · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="vehicles">Vehicles</h1>
+<p>Controllers are <strong>landed</strong>. Each <code>CreateXxxController(entity [, hx, hy, hz])</code> attaches a dynamic box body (if the entity has none) and stores a controller. Call the matching <code>UpdateXxx</code> <strong>every frame</strong>, then <code>UpdateWorld</code> / <code>Flip</code>.</p>
+<p>Optional <code>hx, hy, hz</code> are half-extents. If omitted, the mesh box / default hull for that kind is used.</p>
+<p>Quit: <code>While 1</code> + <code>Flip</code> + <code>If frames &gt; 8</code> then <code>Input.KeyHit(KEY_ESCAPE)</code>. See <a href="PHYSICS.html">PHYSICS.md</a>.</p>
+<h2 id="createplane-is-the-mesh-not-the-aircraft"><code>CreatePlane</code> is the mesh — not the aircraft</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreatePlane([parent])</code> or <code>CreatePlane(w, h [, parent])</code></td>
+<td><strong>Ground / quad mesh</strong> (same family as <code>CreateCube</code>). Always has been.</td>
+</tr>
+<tr>
+<td><code>CreatePlaneController(entity)</code></td>
+<td><strong>Aircraft</strong> controller (aero forces).</td>
+</tr>
+<tr>
+<td><code>UpdatePlane(entity, throttle, pitch, roll, yaw)</code></td>
+<td>Drive that aircraft.</td>
+</tr>
+</tbody>
+</table>
+<p>There is <strong>no</strong> alias from <code>CreatePlane</code> → <code>CreatePlaneController</code>. <code>CreateJet</code> / <code>CreateBoat</code> / <code>CreateCar</code> <em>are</em> aliases of their controllers. <code>CreatePlane</code> is <strong>not</strong>.</p>
+<pre><code class="language-basic">ground = CreatePlane()                 ; flat mesh
+CreateRigidBodyBox(ground, 40, 0.25, 40, 0)
+
+craft = CreateCube()
+Entity.SetPos(craft, 0, 8, 20)
+CreatePlaneController(craft)           ; NOT CreatePlane(craft)
+UpdatePlane(craft, 0.55, 0, 0, 0)
+</code></pre>
+<p>Demo of the aircraft: <code>examples/plane.mb</code>.</p>
+<h2 id="two-physics-paths">Two physics paths</h2>
+<p><strong>Native Jolt VehicleConstraint</strong> (Windows Jolt; Linux/macOS and <code>-tags nojolt</code> keep <code>native = 0</code> so the same <code>Update*</code> runs the force fallback, now with software <code>GetRotation</code> on Linux/macOS):</p>
+<table>
+<thead>
+<tr>
+<th>Create</th>
+<th>Update / input</th>
+<th>Demo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateCarController(e)</code> / <code>CreateVehicle(e)</code></td>
+<td><code>UpdateCar e, steer, throttle, brake</code> — also <code>UpdateVehicle</code>, <code>SetVehicleInput e, steer, throttle, brake</code> (<code>SetCarInput</code>)</td>
+<td><code>examples/car.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateMotorcycleController(e)</code> (<code>CreateBike</code>)</td>
+<td><code>UpdateMotorcycle e, steer, throttle, brake</code></td>
+<td><code>examples/motorcycle.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateTankController(e)</code> / <code>CreateTrackedController(e)</code> (<code>CreateTank</code>)</td>
+<td><code>UpdateTank</code> / <code>UpdateTracked e, steer, throttle, brake</code></td>
+<td><code>examples/tank.mb</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>SetVehicleInput</code> writes Jolt wheel/track input when a native vehicle exists. If native is 0, it applies the wheeled force fallback for car / moto / tank.</p>
+<p><strong>Force / torque / buoyancy</strong> (no Jolt vehicle constraint):</p>
+<table>
+<thead>
+<tr>
+<th>Create</th>
+<th>Update</th>
+<th>Demo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreatePlaneController(e)</code></td>
+<td><code>UpdatePlane e, throttle, pitch, roll, yaw</code></td>
+<td><code>examples/plane.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateJetController(e)</code> (<code>CreateJet</code>)</td>
+<td><code>UpdateJet e, throttle, pitch, roll, yaw</code></td>
+<td><code>examples/jet.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateSpaceshipController(e)</code> (<code>CreateSpaceship</code>)</td>
+<td><code>UpdateSpaceship e, throttle, pitch, roll, yaw</code></td>
+<td><code>examples/spaceship.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateBoatController(e)</code> (<code>CreateBoat</code>)</td>
+<td><code>UpdateBoat e, throttle, steer</code></td>
+<td><code>examples/boat.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateJetSkiController(e)</code> (<code>CreateJetSki</code>)</td>
+<td><code>UpdateJetSki e, throttle, steer</code></td>
+<td><code>examples/jetski.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateWaterSkiController(e)</code> (<code>CreateWaterSki</code>)</td>
+<td><code>UpdateWaterSki e, throttle, steer [, tow]</code></td>
+<td>tow rope: <a href="PHYSICS.html">PHYSICS.md</a></td>
+</tr>
+<tr>
+<td><code>CreateHelicopterController(e)</code> (<code>CreateHeli</code>)</td>
+<td><code>UpdateHelicopter e, collective, cyclicP, cyclicR, yaw</code></td>
+<td><code>examples/helicopter.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateHovercraftController(e)</code> (<code>CreateHover</code>)</td>
+<td><code>UpdateHovercraft e, throttle, steer</code></td>
+<td><code>examples/hovercraft.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateSubmarineController(e)</code> (<code>CreateSub</code>)</td>
+<td><code>UpdateSubmarine e, throttle, steer, dive</code></td>
+<td><code>examples/submarine.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateDroneController(e)</code> (<code>CreateDrone</code>)</td>
+<td><code>UpdateDrone e, throttle, pitch, roll, yaw</code></td>
+<td><code>examples/drone.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateMechController(e)</code> (<code>CreateMech</code>)</td>
+<td><code>UpdateMech e, throttle, turn, strafe</code></td>
+<td><code>examples/mech.mb</code></td>
+</tr>
+<tr>
+<td><code>CreateLanderController(e)</code> (<code>CreateLander</code>)</td>
+<td><code>UpdateLander e, mainThrust, pitch, roll, yaw</code></td>
+<td><code>examples/lander.mb</code></td>
+</tr>
+</tbody>
+</table>
+<p>Also registered (same pattern): <code>CreateGliderController</code> / <code>UpdateGlider</code> (aero, no thrust), <code>CreateSkiController</code> / <code>UpdateSki</code> (low friction). All kinds together: <code>examples/vehicles_more.mb</code>.</p>
+<p>Controller creation also accepts optional hull and mass values: <code>CreateBoatController(e, halfWidth, halfHeight, halfLength, mass)</code>. The same optional form works for the other controllers; omitted values use that vehicle type's defaults.</p>
+<h2 id="what-the-sim-actually-does">What the sim actually does</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Internals</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Car / moto / tank</td>
+<td>Jolt wheeled / motorcycle / tracked when <code>Create*Vehicle</code> succeeds; else <code>ApplyForce</code> along +Z, yaw <code>ApplyTorque</code>, brake drag</td>
+</tr>
+<tr>
+<td>Plane / jet / glider</td>
+<td>Aero: lift + drag + thrust <code>ApplyForce</code>, stick <code>ApplyTorque</code>. Plane stall ~12, jet ~28</td>
+</tr>
+<tr>
+<td>Spaceship</td>
+<td><code>SetGravityScale 0</code>, <code>ApplyLocalImpulse</code> +Z, <code>ApplyTorque</code></td>
+</tr>
+<tr>
+<td>Boat / JetSki</td>
+<td>Gerstner <code>WaterHeight</code> at hull sample points → <code>ApplyForceAtPosition</code> lift + planing thrust + turn banking</td>
+</tr>
+<tr>
+<td>Mech / Walker</td>
+<td>Bipedal mass thrust, turn torque, heavy friction + angular damping, upright gyro stabilization</td>
+</tr>
+<tr>
+<td>Lunar Lander / Rocket</td>
+<td>Gimbal +Up main engine thrust + 3-axis RCS attitude control</td>
+</tr>
+<tr>
+<td>Hovercraft</td>
+<td>Constant up-force, low <code>SetFriction</code>, XZ thrust</td>
+</tr>
+<tr>
+<td>Submarine</td>
+<td>Buoyancy vs <code>WaterHeight</code> + dive force</td>
+</tr>
+<tr>
+<td>Helicopter</td>
+<td>Hover = mass × |g| + <strong>collective</strong>; cyclicP / cyclicR / yaw are torques</td>
+</tr>
+<tr>
+<td>Drone</td>
+<td>Same hover idea, small mass, angular damping</td>
+</tr>
+</tbody>
+</table>
+<h2 id="forces-you-can-call-yourself">Forces you can call yourself</h2>
+<p>These are real commands (vehicles use them internally):</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ApplyTorque e, x, y, z</code></td>
+<td>Angular shove</td>
+</tr>
+<tr>
+<td><code>ApplyForceAtPosition e, fx,fy,fz, px,py,pz</code></td>
+<td>Force at a world point</td>
+</tr>
+<tr>
+<td><code>ApplyLocalImpulse e, lx, ly, lz</code></td>
+<td>Impulse in body axes (+Z forward)</td>
+</tr>
+<tr>
+<td><code>SetGravityScale e, n</code></td>
+<td>0 = no gravity</td>
+</tr>
+<tr>
+<td><code>SetRestitution e, n</code></td>
+<td>Bounce (see PHYSICS.md for platform notes)</td>
+</tr>
+<tr>
+<td><code>SetLinearDamping e, n</code></td>
+<td>Linear drag</td>
+</tr>
+<tr>
+<td><code>SetFriction e, n</code></td>
+<td>Friction</td>
+</tr>
+<tr>
+<td><code>ApplyBuoyancy e [, waterY, scale]</code></td>
+<td>Jolt buoyancy impulse vs <code>waterY</code> or <code>WaterHeight(x, z)</code></td>
+</tr>
+<tr>
+<td><code>SetWaterFlow vx, vy, vz</code></td>
+<td>Current mixed into buoyancy fluid velocity</td>
+</tr>
+<tr>
+<td><code>WaterHeight(x, z)</code></td>
+<td>CPU Gerstner height (matches the water mesh)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-basic">SetGravityScale(ship, 0)
+SetLinearDamping(boat, 1.8)
+SetFriction(hover, 0.05)
+ApplyLocalImpulse(ship, 0, 0, 12)
+ApplyTorque(ship, 0, 800, 0)
+y# = WaterHeight(EntityX(boat), EntityZ(boat))
+ApplyBuoyancy(crate, y#, 1)
+</code></pre>
+<h2 id="car-native-wheels">Car (native wheels)</h2>
+<pre><code class="language-basic">Graphics3D(960, 540, 0, 2)
+cam = CreateCamera()
+Entity.SetPos(cam, 0, 8, -16)
+CreateLight()
+
+ground = CreateCube()
+SetScale(ground, 40, 0.25, 40)
+Entity.SetPos(ground, 0, 0, 10)
+CreateRigidBodyBox(ground, 40, 0.25, 40, 0)
+
+car = CreateCube()
+SetScale(car, 1.1, 0.35, 2.0)
+Entity.SetPos(car, 0, 1.2, 10)
+CreateCarController(car)
+; same as CreateVehicle(car)
+
+frames = 0
+While 1
+    frames = frames + 1
+    steer# = 0
+    throttle# = 0
+    brake# = 0
+    If Input.KeyDown(KEY_A) Then steer = -1
+    If Input.KeyDown(KEY_D) Then steer = 1
+    If Input.KeyDown(KEY_W) Then throttle = 1
+    If Input.KeyDown(KEY_S) Then throttle = -0.4
+    If Input.KeyDown(KEY_SPACE) Then brake = 1
+    UpdateCar(car, steer, throttle, brake)
+    ; or: SetVehicleInput(car, steer, throttle, brake)
+    UpdateWorld
+    RenderWorld
+    Flip
+    If frames &gt; 8
+        If Input.KeyHit(KEY_ESCAPE) Then End
+    EndIf
+Wend
+</code></pre>
+<h2 id="helicopter-collective-cyclic">Helicopter (collective + cyclic)</h2>
+<pre><code class="language-basic">CreateHelicopterController(heli)
+; …
+UpdateHelicopter(heli, collective, cyclicP, cyclicR, yaw)
+</code></pre>
+<p><code>collective</code> is extra lift on top of hover-against-gravity. <code>cyclicP</code> / <code>cyclicR</code> are pitch / roll stick, not degrees.</p>
+<h2 id="boat-sub-gerstner">Boat / sub (Gerstner)</h2>
+<p>Need <code>CreateWater</code> so <code>WaterHeight</code> matches the waves.</p>
+<pre><code class="language-basic">water = CreateWater(220, 220, 48)
+SetWaterLevel(0)
+CreateBoatController(boat)
+UpdateBoat(boat, throttle, steer)
+
+CreateSubmarineController(sub)
+UpdateSubmarine(sub, throttle, steer, dive)
+</code></pre>
+<h2 id="honest-limits">Honest limits</h2>
+<ul>
+<li>No wheel meshes or gear UI — a cube + a constraint / forces.</li>
+<li>Native Jolt vehicles run on Windows, Linux amd64/arm64, and macOS ARM. <code>-tags joltgo</code> and <code>-tags nojolt</code> use the force fallback.</li>
+<li>Boat / sub use <strong>CPU</strong> <code>WaterHeight</code>, not a separate fluid sim.</li>
+<li><code>CreateBuoy(ent)</code> (splash / wake) is a different water helper — <a href="WATER.html">WATER.md</a>.</li>
+<li><code>CreateRopeAnchored</code> supplies real Jolt tow-rope physics. <code>UpdateWaterSki</code> automatically skips its legacy spring pull when the skier and tow boat already share a physical rope.</li>
+</ul>
+<h2 id="demos">Demos</h2>
+<p><code>examples/car.mb</code> <code>plane.mb</code> <code>jet.mb</code> <code>spaceship.mb</code> <code>boat.mb</code> <code>motorcycle.mb</code> <code>helicopter.mb</code> <code>hovercraft.mb</code> <code>submarine.mb</code> <code>tank.mb</code> <code>drone.mb</code> <code>vehicles_more.mb</code></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debug drawing · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="debug-drawing">Debug drawing</h1>
+<p>A line overlay for looking inside a running 3D scene: collision shapes,
+contacts, velocities, joints, recent ray picks, the baked navmesh and agent
+paths, light ranges, bounding boxes, vertex normals, entity labels, camera
+frustums and sound positions. Scripts can draw their own lines, arrows,
+spheres and boxes into the same overlay.</p>
+<p>Demo: <code>examples/debug_draw.mb</code> (keys 1–9, 0, F, G toggle overlays; T cycles
+the depth mode; click to pick).</p>
+<h2 id="overlays">Overlays</h2>
+<p><code>DebugDraw what$ [, on]</code> turns one overlay on (default) or off. Names are
+case-insensitive. <code>DebugDrawEnabled(what$)</code> reads it back.</p>
+<table>
+<thead>
+<tr>
+<th><code>what$</code></th>
+<th>Draws</th>
+<th>Colours</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"physics"</code></td>
+<td>Every collider as its real shape: box, sphere, capsule, cylinder, character capsule. Mesh and convex-hull bodies draw their source mesh's triangles as wireframe (first 6000). Compound bodies and height fields draw their bounding box</td>
+<td>Cyan dynamic, blue asleep, orange kinematic, grey static, green sensor/hitbox, yellow character</td>
+</tr>
+<tr>
+<td><code>"contacts"</code></td>
+<td>The last physics step's contact points (cross) and normals (arrow, 0.5 m)</td>
+<td>Red point, yellow normal</td>
+</tr>
+<tr>
+<td><code>"velocity"</code></td>
+<td>Linear velocity of dynamic and kinematic bodies: an arrow showing a quarter second of travel</td>
+<td>Green</td>
+</tr>
+<tr>
+<td><code>"joints"</code></td>
+<td>Lines from each body to the joint anchor, a cross at the anchor, and a red line when the two bodies disagree on where the anchor is (stretch)</td>
+<td>Magenta</td>
+</tr>
+<tr>
+<td><code>"rays"</code></td>
+<td><code>LinePick</code>, <code>CameraPick</code>, <code>RayPick</code> and <code>Raycast</code> calls: the ray, a cross at the hit, the surface normal (when the physics hit has one). Each stays for <code>DebugRayTime</code> seconds (default 1)</td>
+<td>Orange hit, grey miss, yellow normal</td>
+</tr>
+<tr>
+<td><code>"nav"</code></td>
+<td>Baked Detour polygons (border edges bright, shared edges faint), each agent's radius and its remaining path</td>
+<td>Cyan mesh, yellow path</td>
+</tr>
+<tr>
+<td><code>"lights"</code></td>
+<td>Point light range spheres, spot cones (range × cutoff angle), area light rectangles with their facing arrow (length = range, or 1 m), and directional lights as a bundle of arrows a few metres in front of the camera. Disabled lights draw faint</td>
+<td>Pale yellow</td>
+</tr>
+<tr>
+<td><code>"bounds"</code></td>
+<td>Each mesh's local bounding box, transformed (so it turns with the mesh)</td>
+<td>White</td>
+</tr>
+<tr>
+<td><code>"normals"</code></td>
+<td>Vertex normals, at most 4000 per mesh and 20000 in all</td>
+<td>Blue</td>
+</tr>
+<tr>
+<td><code>"ids"</code></td>
+<td>A screen label <code>#id name</code> (or the kind) on the 64 nearest entities within 80 m</td>
+<td>Yellow on dark</td>
+</tr>
+<tr>
+<td><code>"frustums"</code></td>
+<td>The view frustum of every camera that is not the active one, far plane cut at 30 m</td>
+<td>Pink</td>
+</tr>
+<tr>
+<td><code>"audio"</code></td>
+<td><code>EmitSound</code> / <code>EmitSound3D</code> positions for 1.5 s: a small sphere and the sound's range ring</td>
+<td>Teal</td>
+</tr>
+<tr>
+<td><code>"all"</code></td>
+<td>Every overlay above</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><code>EnablePhysicsDebug [on]</code> is the classic switch: on sets <code>physics</code>,
+<code>contacts</code>, <code>velocity</code> and <code>joints</code>; off clears them. <code>SetPhysicsDebug flags</code>
+picks them by bit: 1 shapes, 2 contacts, 4 velocity, 8 joints (15 is all).
+<code>GetPhysicsDebug()</code> returns the mask.</p>
+<p><code>DebugDrawNavMesh [nav [, on]]</code> turns the <code>nav</code> overlay on, limited to one
+navmesh handle (0 or no argument draws every baked mesh and agent).</p>
+<h2 id="your-own-lines">Your own lines</h2>
+<p>Coordinates are world units, Blitz axes (+Z forward), like <code>PositionEntity</code>.
+The colour is optional (0–255, or 0–1), default white. <code>seconds</code> is optional:
+0 (the default) draws the shape for this frame only, so call it every frame
+from your loop; a positive value keeps it that long.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Draws</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DebugLine x1,y1,z1, x2,y2,z2 [, r,g,b [, seconds]]</code></td>
+<td>One line</td>
+</tr>
+<tr>
+<td><code>DebugArrow x1,y1,z1, x2,y2,z2 [, r,g,b [, seconds]]</code></td>
+<td>A line with a head at the second point</td>
+</tr>
+<tr>
+<td><code>DebugSphere x,y,z, radius [, r,g,b [, seconds]]</code></td>
+<td>Three great circles</td>
+</tr>
+<tr>
+<td><code>DebugBox x,y,z, hx,hy,hz [, r,g,b [, seconds]]</code></td>
+<td>Axis-aligned box from its centre and half extents</td>
+</tr>
+<tr>
+<td><code>DebugClear</code></td>
+<td>Drops queued script shapes, rays, contacts and sounds</td>
+</tr>
+<tr>
+<td><code>DebugDrawLines()</code></td>
+<td>Lines drawn in the last frame (all overlays)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-basic">DebugDraw &quot;physics&quot;, 1
+DebugDraw &quot;rays&quot;, 1
+While Not KeyHit(1)
+    hit = CameraPick(cam, MouseX(), MouseY())
+    If hit Then DebugSphere(PickedX(), PickedY(), PickedZ(), 0.2, 255, 80, 80)
+    DebugArrow(0, 0, 0, 0, 2, 0, 0, 255, 0)
+    UpdateWorld
+    RenderWorld
+    Flip
+Wend
+</code></pre>
+<h2 id="depth">Depth</h2>
+<p><code>DebugDrawOnTop mode</code>: <code>0</code> (default) lines are hidden behind geometry like
+anything else; <code>1</code> draws them over everything; <code>2</code> is x-ray: visible parts
+normal, hidden parts faint. Each vertex is pulled 0.4 % of its distance
+toward the eye, so a wire lying on a surface (a collider on its own mesh)
+draws instead of flickering.</p>
+<h2 id="how-it-draws">How it draws</h2>
+<p>All lines of a frame go into one dynamic vertex buffer (position + RGBA)
+and one <code>glDrawArrays(GL_LINES)</code> call (two in x-ray mode) with a small GLSL
+3.30 program, no textures. The overlay is drawn after the scene and the
+modern instanced/particle pass, into the scene framebuffer while its depth
+buffer is still bound, so lines are depth-tested against the real scene.
+That is before post-processing: with post on (the default), the lines are
+tonemapped and anti-aliased with the scene, so colours come out a little
+softer than the numbers above. Labels are G3N GUI labels like <code>Text</code>, drawn
+after post. Split-screen viewports draw the overlay once, full screen, from
+the main camera.</p>
+<p>A frame is capped at 100000 lines; extra lines are dropped. Script shapes
+are capped at 50000 queued lines and rays at the 64 most recent.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Physics shapes are drawn from the size the script gave when it made the
+  body (<code>CreateBodyBox</code>, <code>CreateBodySphere</code>, …), at the entity's position
+  and rotation. A <code>SetCharacterShape</code> change is not reflected.</li>
+<li>Compound bodies show one bounding box, not their parts. Height fields
+  show a box.</li>
+<li>Sleep colour needs a backend that reports it: Windows Jolt and the
+  software fallback do; the older <code>-tags joltgo</code> backend draws sleeping
+  bodies as awake.</li>
+<li>Joint anchors are captured in each body's frame the first frame the
+  <code>joints</code> overlay sees the joint. Turn it on before bodies move for exact
+  anchors.</li>
+<li><code>LinePick</code> hits found by the entity-sphere fallback (no physics body) have
+  no normal.</li>
+<li>Lines are 1 pixel wide (OpenGL 3.3 core has no wide lines).</li>
+</ul>
+</main>
+</body>
+</html>

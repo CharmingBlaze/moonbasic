@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenGL compatibility · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="opengl-compatibility">OpenGL compatibility</h1>
+<p><strong>Required: OpenGL 3.3 core.</strong> The window always requests 3.3 — never 4.5 as a minimum.<br />
+<strong>Optional: OpenGL 4.x</strong> (compute, SSBO, tessellation). Feature-detect after context create. Missing features return <strong>0</strong> and print one <code>glmodern: … skipped</code> line. They do not crash and do not <code>End</code> the program.</p>
+<p>Full wrappers, G3N interaction, glslang, and Gonum: <a href="GRAPHICS.html">GRAPHICS.md</a>. Commands: <a href="COMMANDS.html">COMMANDS.md</a> (Modern OpenGL). Status: <a href="STATUS.html">STATUS.md</a>.</p>
+<h2 id="how-the-context-is-created">How the context is created</h2>
+<ol>
+<li><code>Graphics3D</code> → <code>startG3N</code> → G3N <code>window.Init</code>.</li>
+<li>G3N GLFW hints: <code>ContextVersionMajor = 3</code>, <code>Minor = 3</code>, core profile (forward-compatible on macOS).</li>
+<li>Extra windows (<code>CreateWindow</code>) use the <strong>same 3.3 hints</strong> and share that context.</li>
+<li><code>detectModernGL()</code> then reads <code>GL_MAJOR_VERSION</code> / renderer / extensions. It never raises the hint.</li>
+</ol>
+<p>G3N’s shaman prepends <code>#version 330 core</code> to <code>standard</code>, <code>mbshadow</code>, <code>mbphysical</code>, <code>mbwater</code>, <code>mbterrain</code>, <code>mbclouds</code>. Depth / blit shaders are 330 explicitly.</p>
+<p>If the driver cannot make a 3.3 core context, <code>Graphics3D</code> fails (same as stock G3N). Ebiten 2D does not use this context.</p>
+<h2 id="required-vs-optional">Required vs optional</h2>
+<table>
+<thead>
+<tr>
+<th>Always (3.3 ship path)</th>
+<th>Optional (detect; 0 + skip on old GPUs)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G3N Phong, PBR (<code>mbphysical</code> 330), shadows CSM</td>
+<td><code>CreateComputeShader</code> / <code>DispatchCompute</code> (GL 4.3 / ARB_compute)</td>
+</tr>
+<tr>
+<td>Terrain regular mesh + <code>mbterrain</code> splat, Gerstner water plane</td>
+<td><code>BindStorageBuffer</code> / GPU SSBO (4.3 / ARB_ssbo)</td>
+</tr>
+<tr>
+<td>Particles, sky, weather, fog, Platform 64</td>
+<td><code>EnableTessellation</code> (GL 4.0 / ARB_tessellation)</td>
+</tr>
+<tr>
+<td>UBO (<code>CreateUniformBuffer</code>)</td>
+<td>— UBO itself is 3.1; bind no-ops only if the extension is missing</td>
+</tr>
+<tr>
+<td>GPU instancing (<code>EnableGPUInstances</code>) or CPU merge</td>
+<td>— instancing is 3.1; CPU merge if you turn GPU off</td>
+</tr>
+<tr>
+<td>Geometry billboards (<code>CreateGeomPoints</code>)</td>
+<td>returns 0 if geom shaders fail to compile</td>
+</tr>
+<tr>
+<td><code>CompileShader</code> validate (pure Go, no window)</td>
+<td>SPIR-V if <code>glslangValidator</code> on PATH; GL compile if 3.3 context</td>
+</tr>
+</tbody>
+</table>
+<h2 id="old-gpu-behavior">Old GPU behavior</h2>
+<table>
+<thead>
+<tr>
+<th>Command family</th>
+<th>GL 3.3 (typical laptop)</th>
+<th>GL 4.3+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GLVersion$</code> / <code>GLHas*</code></td>
+<td>Real numbers / 0–1</td>
+<td>Real</td>
+</tr>
+<tr>
+<td><code>CreateInstancedMesh</code></td>
+<td>GPU instanced draw</td>
+<td>Same</td>
+</tr>
+<tr>
+<td><code>CreateUniformBuffer</code></td>
+<td>Real UBO</td>
+<td>Real</td>
+</tr>
+<tr>
+<td><code>CreateGeomPoints</code></td>
+<td>Billboards if geom compiles</td>
+<td>Same</td>
+</tr>
+<tr>
+<td><code>CreateComputeShader</code></td>
+<td><strong>0</strong> + skip line</td>
+<td>Handle</td>
+</tr>
+<tr>
+<td><code>DispatchCompute</code></td>
+<td><strong>0</strong></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>CreateStorageBuffer</code></td>
+<td>CPU float mirror (handle ≠ 0)</td>
+<td>GPU SSBO</td>
+</tr>
+<tr>
+<td><code>BindStorageBuffer</code></td>
+<td><strong>0</strong> + skip</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>EnableTessellation</code></td>
+<td><strong>0</strong> + skip</td>
+<td>1 if tess shaders compile</td>
+</tr>
+<tr>
+<td><code>CompileShader</code></td>
+<td>Validate; GL compile if window</td>
+<td>Same + compute stage if 4.3</td>
+</tr>
+</tbody>
+</table>
+<p><code>CreateStorageBuffer</code> still returns a handle on 3.3 so <code>Set</code>/<code>Get</code> work on the CPU copy. Binding and compute dispatch do not.</p>
+<h2 id="glslang-spir-v">glslang / SPIR-V</h2>
+<p>No Vulkan runtime. Native Khronos C++ is not shipped. <code>internal/glslang</code> always validates. SPIR-V is optional (<code>glslangValidator</code> on PATH). <code>moon shader file.glsl [stage]</code>. <code>-tags glslang</code> is reserved for a future C binding.</p>
+<h2 id="gonum-vs-math32">Gonum vs math32</h2>
+<p>G3N APIs take <code>math32</code>. Gonum (<code>internal/mathx</code>) is the engine numeric library (FBM, SH, crowd, <code>JobXform</code>). Do not replace scene-graph types.</p>
+</main>
+</body>
+</html>

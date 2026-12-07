@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="water">Water</h1>
+<p>Two techniques share one mesh and the <code>mbwater</code> shader (<strong>OpenGL 3.3</strong>, <code>#version 330 core</code>). Pick with <code>SetWaterStyle</code> or by turning waves / FBOs on yourself.</p>
+<table>
+<thead>
+<tr>
+<th>Style</th>
+<th>What you see</th>
+<th>Demo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Gerstner</strong> (primary)</td>
+<td>Rolling trochoidal ocean: steep crests, directional trains, wind, analytic normals, <code>WaterHeight</code> for buoys</td>
+<td><code>examples/gerstner.mb</code></td>
+</tr>
+<tr>
+<td><strong>Scenic / LearnOpenGL</strong></td>
+<td>Flat plane + reflection FBO + refraction FBO + DuDv scroll + Fresnel + specular normals + depth tint</td>
+<td><code>examples/water.mb</code></td>
+</tr>
+<tr>
+<td><strong>Ocean</strong> (combo)</td>
+<td>Gerstner vertex displace <strong>on</strong> scenic shading</td>
+<td><code>examples/ocean.mb</code></td>
+</tr>
+</tbody>
+</table>
+<p>References (behavior reimplemented clean-room in GLSL 330 + Go; no tess/compute):</p>
+<ul>
+<li>GPU Gems I ch.1 (Finch) trochoids — same family as <a href="https://github.com/CaffeineViking/osgw">CaffeineViking/osgw</a> (<code>gerstner.glsl</code>, MIT). The named <a href="https://github.com/danilafe/gerstner-waves">danilafe/gerstner-waves</a> repo is gone (404).</li>
+<li><a href="https://medium.com/@vincehnguyen/simplest-way-to-render-pretty-water-in-opengl-7bce40cbefbe">moomoo02 Medium “pretty water”</a> + ThinMatrix FBO water. LearnOpenGL has <strong>no</strong> water chapter; <code>src/5.advanced_lighting/6.advanced_lighting</code> is HDR/gamma, not water.</li>
+</ul>
+<h2 id="how-to-pick">How to pick</h2>
+<pre><code class="language-basic">SetWaterStyle(&quot;gerstner&quot;)     ; choppy ocean, still uses planar FBOs
+SetWaterStyle(&quot;scenic&quot;)       ; flat pretty water (DuDv / Fresnel)
+SetWaterStyle(&quot;ocean&quot;)        ; both (default CreateWater)
+</code></pre>
+<p>Or: <code>SetWaterWaves(0)</code> for a still plane, <code>SetWaterWaves(4, 0.4)</code> for Gerstner. <code>EnableWaterReflection(True)</code> turns on both FBOs.</p>
+<h2 id="watermaterial-g3n">WaterMaterial (G3N)</h2>
+<p><code>CreateWater</code> attaches a <code>WaterMaterial</code> (G3N <code>Standard</code> + <code>mbwater</code> program). Fields and methods:</p>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Time</code></td>
+<td>Seconds since create; <code>Update(delta)</code> does <code>Time += delta</code> each Flip</td>
+</tr>
+<tr>
+<td><code>WaveSpeed</code></td>
+<td>Multiplier on the Gerstner clock (default <code>1</code>). <code>SetWaterWaveSpeed</code> / <code>GetWaterWaveSpeed</code></td>
+</tr>
+<tr>
+<td><code>Update(delta)</code></td>
+<td>Advance <code>Time</code>; sync CPU buoy clock (<code>wb.time</code>) and DuDv <code>WaterMove</code></td>
+</tr>
+<tr>
+<td><code>Bind</code> / <code>RenderSetup</code></td>
+<td>Upload <code>Time</code>, <code>WaveSpeed</code>, Gerstner trains, FBO/DuDv/normal, softened <code>ShadowMap</code></td>
+</tr>
+</tbody>
+</table>
+<p>Vertex phase is <code>Time * WaveSpeed</code>. <code>SetWaterSpeed</code> only scrolls DuDv (<code>WaterMove</code>); it does not replace the Gerstner clock.</p>
+<h2 id="gerstner-vertex-gl-33">Gerstner (vertex, GL 3.3)</h2>
+<p>Sum of up to 4 waves on a <strong>camera-centered LOD grid</strong>. With <code>SetWaterFollow(True)</code> the mesh is rebuilt in bands so the water under the camera stays about <strong>0.5 m</strong> per cell out to 40 m, then 1.2 m, 4 m, and 28 m out to the horizon. That is what stops the ocean reading as huge flat triangles. Over a terrain, the bands out to the terrain's far ring use the ring's own cell size (1.2 to 4 m), so the water is never coarser than the ground it meets. The 28 m band past the fog gives up cells first when the grid is full.</p>
+<p>Where the bottom is within half a meter the water shows the sand through, and a broken surf line laps where it is within a meter. Both need the refraction depth, so they are off on <code>SetGraphicsQuality("low")</code>, which skips both water passes; medium renders them at 512, high at 1024. <code>Text()</code> labels are kept out of the reflection.</p>
+<p>The water is a plane at <code>SetWaterLevel</code> and the ground hides it, so the shoreline is wherever the terrain rises above that level. A finite heightmap reads as 0 past its border by default, which floods everything outside the map. For a lake rather than an island in a sea, call <code>SetTerrainEdge(t, "clamp")</code> (the outdoor demo) or <code>"mirror"</code>. With clamp, keep the map's border above the water level, or that stretch of shore runs out to the horizon as a channel. <code>CreateWater</code> <code>segs</code> is a density hint, not a hard vertex cap. <code>SetWaterFollow(False)</code> rebuilds a uniform pond mesh of <code>w</code>×<code>d</code>.</p>
+<ul>
+<li>Phase clock is <code>t = Time * WaveSpeed</code> (per-wave <code>ω</code> still comes from <code>WaveLen.y</code>)</li>
+<li>Horizontal chop <code>Q * A * D * cos(k·xz − ωt)</code> and height <code>A * sin(...)</code></li>
+<li>Analytic normals from the same terms</li>
+<li><code>SetWaterWind(dirX, dirZ [, strength])</code> steers directions and boosts aligned amplitude</li>
+<li><code>SetWeather("storm")</code> scales amplitude (<code>WaveStorm</code>)</li>
+<li>CPU <code>WaterHeight(x, z)</code> matches the shader (including wind) for <code>CreateBuoy</code></li>
+<li><code>EnableFFT on</code> adds a repeating 64×64 Phillips tile over 32 m. <code>WaterHeight</code> uses the CPU inverse FFT. The water vertex shader samples a half-float texture written by a two-pass GL 3.3 fragment-shader inverse DFT of the same spectrum, and the pixel shader adds its slope. <code>SetFFTStrength(n)</code> scales the chop</li>
+</ul>
+<h2 id="scenic-fragment-two-cameras">Scenic (fragment + two cameras)</h2>
+<p>The surface is <strong>opaque</strong>. <code>SetWaterColor</code> is the deep-water color. Looking across the waves shows the reflection; looking down shows refraction, then the body color. You should not see the beach through the ocean.</p>
+<ul>
+<li>Reflection FBO: the world <strong>above</strong> the plane (sky included). Refraction FBO: the world <strong>below</strong> it.</li>
+<li>Clip is a fragment discard (<code>WaterClipPlane</code>), not <code>gl_ClipDistance</code>. The skybox shader does not write a clip distance, so a hardware clip would delete the sky.</li>
+<li>Terrain is one mesh that crosses the plane, so it is <strong>not</strong> hidden for the water pass. The clip splits it: sand above stays in the reflection, the seabed stays in the refraction.</li>
+<li>Projective UVs (clip → NDC → 0..1). Reflection V is flipped (<code>1 - ndc.y</code>).</li>
+<li>DuDv scroll (<code>SetWaterSpeed</code> / <code>SetWaterWaveStrength</code>), scaled down at the shore and again with camera distance so the far mirror stays readable. Default maps are generated.</li>
+<li>Fresnel is Schlick (F0 0.02): glancing → reflection, looking down → the body color. The shore mix stays mostly refraction so a cube’s reflection does not ghost onto the sand.</li>
+<li>Refraction only replaces the body color when the seabed is actually close (about a quarter-metre to a few tens of metres). Sky and the far plane stay the deep color.</li>
+<li>Specular is a broad sun path plus a tight sparkle (<code>WaterShine</code> and a 512 lobe) on the ripple normal, not a flat face normal. Face normals are only a fallback if the analytic normal is broken. <code>examples/canal.mb</code> is the low-camera, dark-green, hazy look.</li>
+<li>Above the water, back faces are discarded so a wave underside is not a dark wedge in the corner.</li>
+<li>Alpha is 1, so a reflection does not fade onto the shore.</li>
+</ul>
+<p><code>SetWaterColor(6, 48, 72)</code> with <code>SetWaterStyle("ocean")</code> and <code>SetWaterFollow(True)</code> is the ocean demo.</p>
+<p>Terrain-OpenGL’s water plane (reflection + refraction FBOs, DUDV) is this same <code>CreateWater</code> system — not a second ocean.</p>
+<h2 id="commands">Commands</h2>
+<pre><code class="language-basic">water = CreateWater(140, 140, 72)
+SetWaterStyle(&quot;gerstner&quot;)
+SetWaterColor(12, 62, 88)
+SetWaterWaves(4, 0.42)
+SetGerstner(0, 0.85, 0.35, 0.42, 0.55, 18, 1.15)
+SetWaterWind(0.9, 0.25, 0.7)
+EnableWaterReflection(True)
+EnableWaterRefraction(True)
+SetWaterSpeed(0.04)
+SetWaterWaveSpeed(1)
+SetWaterWaveStrength(0.05)
+SetWaterDuDv(tex)
+SetWaterNormalMap(tex)
+SetWaterLevel(0)
+SetWaterFollow(True)
+SetWaterCaustics(water, True)
+SetWaterSSR(water, True)
+SetWaterAmbientSound(water, &quot;sea.ogg&quot;, GetWeatherIntensity())
+EnableFFT(True)
+y# = WaterHeight(x, z)
+CreateBuoy(boat)
+SetWaterFlow(1.5, 0, 0.2)
+SetBuoyancyFactor(crate, 1.2)
+
+</code></pre>
+<p>Aliases: <code>GetWaterHeight</code>, <code>SetWaterReflection</code>, <code>SetWaterRefraction</code>, <code>SetWaterDuDvMap</code>, <code>SetWaterWindDir</code>, <code>SetWaterMode</code>, <code>EnableWaterCaustics</code>, <code>GetWaterCaustics</code>, <code>EnableWaterSSR</code>, <code>GetWaterSSR</code>, <code>SetWaterAmbient</code>, <code>GetWeatherIntensity</code>.</p>
+<h2 id="already-there-vs-later">Already there vs later</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Foam on Gerstner peaks</td>
+<td>Cheap height foam in the fragment shader</td>
+</tr>
+<tr>
+<td>Dual scrolling normal maps</td>
+<td><code>WaterNormal</code> sampled twice and mixed with Gerstner / dFdx normals</td>
+</tr>
+<tr>
+<td>Shore foam</td>
+<td>A broken white line where the water is shallow, measured straight down, so a low camera keeps it. Waves roll in behind it up close. Needs the refraction depth, so low tier has none. Linear path only</td>
+</tr>
+<tr>
+<td>Underwater fog</td>
+<td><code>SetUnderwaterFog</code> when the camera is below <code>WaterHeight</code>. Default color follows the shallows</td>
+</tr>
+<tr>
+<td>Buoyancy / splash / wakes</td>
+<td><code>CreateBuoy</code> + CPU impulse buffer (<code>WaterWake</code>). Auto <code>ApplyBuoyancyImpulse</code> for submerged dynamics (<code>SetBuoyancyFactor</code>, <code>SetWaterFlow</code>). Flag demo: <code>examples/cloth.mb</code></td>
+</tr>
+<tr>
+<td>Caustics</td>
+<td>Animated projected pattern on <code>mbterrain</code> / underwater meshes (<code>SetWaterCaustics</code>)</td>
+</tr>
+<tr>
+<td>Shoreline wetness</td>
+<td>Terrain darken + spec near <code>WaterLevel</code> using the <code>Wetness</code> term</td>
+</tr>
+<tr>
+<td>SSR</td>
+<td><strong>Partial</strong> — lite screen march in the planar reflection FBO, fades to planar if off-screen / unstable. Not deferred SSR</td>
+</tr>
+<tr>
+<td>FFT / compute ocean</td>
+<td><strong>Never required</strong> (needs GL 4.3+)</td>
+</tr>
+<tr>
+<td>Tessellation LOD</td>
+<td><strong>Not required</strong> — banded LOD grid on 3.3 (0.5 m cells near the camera)</td>
+</tr>
+</tbody>
+</table>
+<p>Also: <code>examples/largeworld.mb</code>.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outdoor and indoor play · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="outdoor-and-indoor-play">Outdoor and indoor play</h1>
+<p>One world. The terrain streams the outdoors. Rooms stream the indoors. <code>examples/outdoor.mb</code> is the whole loop in one file. Run it with:</p>
+<pre><code class="language-powershell">.\moon.exe examples\outdoor.mb
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WASD</td>
+<td>Walk. The camera stays on <code>TerrainHeight</code>.</td>
+</tr>
+<tr>
+<td>Mouse or arrows</td>
+<td>Look.</td>
+</tr>
+<tr>
+<td>E</td>
+<td>Use whatever is in the center of the screen.</td>
+</tr>
+<tr>
+<td><code>[</code> <code>]</code></td>
+<td>Move the hour. The sun, sky, fog, and outdoor ambient follow.</td>
+</tr>
+<tr>
+<td>F5</td>
+<td><code>SaveGame("outdoor.json")</code></td>
+</tr>
+<tr>
+<td>F9</td>
+<td><code>LoadGame("outdoor.json")</code></td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Quit, after the window has drawn a few frames.</td>
+</tr>
+</tbody>
+</table>
+<p>Command tables: <a href="COMMANDS.html">COMMANDS.md</a> (Terrain, and Outdoor and indoor play). Terrain mesh and splat: <a href="TERRAIN.html">TERRAIN.md</a>.</p>
+<h2 id="1-ground-grass-trees-rocks">1. Ground, grass, trees, rocks</h2>
+<p>Build a heightfield, turn on the splat, then plant. The cone and the cube are templates. <code>HideEntity</code> keeps the template out of the scene. The copies are made when a terrain chunk loads, and freed when that chunk unloads.</p>
+<pre><code class="language-basic">hm = GenerateHeightmapPreset(&quot;rolling-hills&quot;, 96, 96, 7)
+ground = CreateTerrainFromHeightmap(hm, 140, 140, 18)
+ApplyTerrainSplat(ground)
+SetTerrainGrassCoverage(ground, 0.7)
+SetTerrainWaterHeight(ground, 2)
+SetTerrainSnow(True, 16)
+SetTerrainLOD(ground, 1)
+SetTerrainDetail(ground, 8)
+
+tree = CreateCone(0.55, 2.4, 8)
+HideEntity(tree)
+TerrainTrees(ground, tree, 0.7)
+
+rock = CreateCube()
+HideEntity(rock)
+TerrainProps(ground, rock, 0.45)
+
+TerrainFoliage(ground, 1)
+</code></pre>
+<p>What each density means:</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Density <code>1</code></th>
+<th>Density <code>0</code></th>
+<th>Where it plants</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TerrainFoliage(t [, density])</code></td>
+<td>A light meadow of crossed cards</td>
+<td>Clears the cards</td>
+<td>Flat ground, above the shore, below the snow</td>
+</tr>
+<tr>
+<td><code>TerrainTrees(t, mesh [, density])</code></td>
+<td>Spaced copies of <code>mesh</code>. A texture becomes a card</td>
+<td>Clears that mesh</td>
+<td><code>SetTreeCards</code> sets size, crossed cards, and camera facing</td>
+</tr>
+<tr>
+<td><code>TerrainProps(t, mesh [, density])</code></td>
+<td>A sparser layer of that mesh</td>
+<td>Clears that mesh</td>
+<td>Shore, dirt, and moderate slopes. Not cliffs, not snow</td>
+</tr>
+</tbody>
+</table>
+<p>Call <code>TerrainProps</code> again with a different mesh to add a second layer (bushes, then crates). Trees stay instances of the mesh. Far props become one vertical quad. Near grass cards are two crossed quads. Far grass is one quad.</p>
+<p>These copies are not in the heightfield, not in collision, and not in <code>BakeTerrainNav</code>. A tree does not stop a character unless you give that character your own collision. <code>CreateWorldStream</code> is still how you stream a hand-built town, and it still fills new cells with the demo slabs and cones. <code>LoadChunk</code> still forces one cell.</p>
+<p><code>SetPlayer(cam)</code> is still the body that actors chase and that footsteps follow. It also turns the world bubble on: the terrain window, water (if you have not set follow yourself), near-chunk collision, and a shift past 4 km. <code>SetStreamOrigin</code> every frame, as <code>examples/outdoor.mb</code> does, still pins the window on the camera and overrides that follow. <code>SetWorldBubble(0)</code> before <code>SetPlayer</code> keeps this call as footsteps only. Details: <a href="STREAM.html">STREAM.md</a>.</p>
+<p>Snap the camera to the ground yourself:</p>
+<pre><code class="language-basic">SetPlayer(cam)
+SetStreamOrigin(EntityX(cam), 0, EntityZ(cam))
+h# = TerrainHeight(EntityX(cam), EntityZ(cam))
+Entity.SetPos(cam, EntityX(cam), h + 1.75, EntityZ(cam))
+</code></pre>
+<h2 id="2-time-of-day">2. Time of day</h2>
+<p>Lamp color, falloff, materials, cookies, and the outdoor / indoor presets are <a href="LIGHTING.html">LIGHTING.md</a>. This section is the clock that moves the sun and the sky together.</p>
+<pre><code class="language-basic">sun = CreateDirectionalLight()
+SetTimeOfDay(15)
+</code></pre>
+<p><code>hours</code> runs <code>0</code>–<code>24</code> and wraps. Every directional light gets a new pitch and yaw. The sky colors, fog, and outdoor ambient change together.</p>
+<table>
+<thead>
+<tr>
+<th>Hours</th>
+<th>Look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code>–<code>5.5</code> and <code>19.5</code>–<code>24</code></td>
+<td>Night. Dim sun, dark sky, dark fog.</td>
+</tr>
+<tr>
+<td><code>5.5</code>–<code>8</code> and <code>17</code>–<code>19.5</code></td>
+<td>Sunset.</td>
+</tr>
+<tr>
+<td><code>8</code>–<code>17</code></td>
+<td>Day.</td>
+</tr>
+</tbody>
+</table>
+<p>The sun pitch follows the hour and stays at least 8°, so night is a low dim light. <code>GetTimeOfDay()</code> reads the hour back. Colors blend between the bands, so a running clock changes the sky smoothly.</p>
+<p>In the example, hold <code>[</code> or <code>]</code> and the hour moves:</p>
+<pre><code class="language-basic">hour# = GetTimeOfDay()
+If Input.KeyDown(KEY_LBRACKET) Then hour = hour - 4 * dt
+If Input.KeyDown(KEY_RBRACKET) Then hour = hour + 4 * dt
+SetTimeOfDay(hour)
+</code></pre>
+<h2 id="3-a-painted-ground-mix">3. A painted ground mix</h2>
+<p><code>SetTerrainBlendMap(terrain, tex)</code> overrides the slope and height splat where the image has paint. Empty texels leave the splat alone.</p>
+<table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Layer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R</td>
+<td>Sand</td>
+</tr>
+<tr>
+<td>G</td>
+<td>Grass</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Rock</td>
+</tr>
+<tr>
+<td>A</td>
+<td>Snow</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-basic">paint = LoadTexture(&quot;assets/blend.png&quot;)
+SetTerrainBlendMap(ground, paint)
+</code></pre>
+<p><code>SetTerrainSplat</code> still supplies the textures those channels sample. <code>SetTerrainDetail(terrain, pixels)</code> is how large one triangle may be. <code>8</code> matches the old distance steps. A smaller number keeps the fine mesh farther out. <code>0</code> restores the old steps. This is a CPU grid. It does not turn on hardware tessellation.</p>
+<p>The expert planter is the same three calls with the rule named:</p>
+<pre><code class="language-basic">TerrainScatter(ground, bush, &quot;prop&quot;, 0.5)
+TerrainScatter(ground, bush, &quot;prop&quot;, 0)
+</code></pre>
+<p><code>kind$</code> is <code>"grass"</code>, <code>"tree"</code>, <code>"prop"</code>, or <code>"any"</code>. The last line removes that mesh.</p>
+<h2 id="4-rooms">4. Rooms</h2>
+<p>A room is a visibility set, not a second renderer. Room <code>0</code> is outdoors. An entity with no room (the player, the terrain, the sun, the cabin walls in the example) stays visible everywhere. An entity you <code>SetRoom</code> is visible only in that room, or in a room linked to it.</p>
+<pre><code class="language-basic">hall = CreateRoom()
+kitchen = CreateRoom()
+RoomLink(hall, kitchen)
+SetRoom(table, hall)
+SetRoom(pot, kitchen)
+EnterRoom(hall)
+</code></pre>
+<p><code>RoomAdd(hall, table)</code> is the same assignment as <code>SetRoom(table, hall)</code>. <code>EnterRoom(0)</code> goes back outside and hides the furniture. <code>CurrentRoom()</code> is the id you are in.</p>
+<p>From <code>hall</code> you also see <code>kitchen</code>, because they are linked. You do not see a third room until you link it or enter it.</p>
+<p><code>RoomAmbient(hall, 42, 36, 28)</code> replaces the sky ambient while you are in that room and turns the sun down, so a local light can own the space. <code>EnterRoom(0)</code> restores the outdoor ambient and the sun. Colors are 0–255, or 0–1 if every channel is at most 1.</p>
+<pre><code class="language-basic">lamp = CreatePointLight()
+Entity.SetPos(lamp, hx, hy + 2.2, hz)
+SetRoom(lamp, hall)
+</code></pre>
+<h2 id="5-doors">5. Doors</h2>
+<p><code>CreateDoor</code> uses an entity you already built. <code>Use</code> swings it 100° on yaw. The swing runs each Flip. Passing two room ids also links those rooms, so the next room is visible while the door is in front of you.</p>
+<pre><code class="language-basic">door = CreateCube()
+SetScale(door, 0.08, 1.1, 0.55)
+Entity.SetPos(door, hx + 2.1, hy + 1.1, hz)
+CreateDoor(door, hall, kitchen, doorSnd)
+</code></pre>
+<p><code>doorSnd</code> is a <code>LoadSound</code> handle. Pass <code>0</code>, or leave it off, for a silent door. The door itself has no room, so the mesh stays visible outdoors and indoors.</p>
+<p>Entering is a line you write. The engine does not teleport the player through the doorway:</p>
+<pre><code class="language-basic">CameraPick(cam, 640, 360)
+hit = PickedEntity()
+Use(hit)
+If hit = door Then
+    If CurrentRoom() = 0 Then
+        EnterRoom(hall)
+    Else
+        EnterRoom(0)
+    EndIf
+EndIf
+</code></pre>
+<h2 id="6-use-items-and-dialogue">6. Use, items, and dialogue</h2>
+<p><code>Use()</code> with no argument uses <code>PickedEntity()</code> from the last <code>CameraPick</code>, <code>Raycast</code>, or <code>GrabPick</code>. <code>Use(ent)</code> names the entity. It returns <code>1</code> when something happened.</p>
+<table>
+<thead>
+<tr>
+<th>The entity has</th>
+<th><code>Use</code> does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateDoor</code></td>
+<td>Toggles the swing and plays the door sound</td>
+</tr>
+<tr>
+<td><code>SetItem(ent, name$)</code></td>
+<td>Adds <code>name$</code> to the inventory and hides the entity</td>
+</tr>
+<tr>
+<td><code>SetDialogue(ent, text$)</code></td>
+<td>Starts the line list</td>
+</tr>
+<tr>
+<td><code>CreateActor</code></td>
+<td>Sets the actor to chase</td>
+</tr>
+<tr>
+<td>none of those</td>
+<td>Returns <code>0</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-basic">key = CreateCube()
+SetItem(key, &quot;key&quot;)
+
+npc = CreateCube()
+SetRoom(npc, hall)
+SetDialogue(npc, &quot;The key is outside.|Bring it back.&quot;)
+</code></pre>
+<p>Lines split on <code>|</code> or a newline. While a conversation is open, E should advance it instead of picking again:</p>
+<pre><code class="language-basic">If Input.KeyHit(KEY_E) Then
+    If DialogueOn() Then
+        DialogueAdvance()
+    Else
+        CameraPick(cam, 640, 360)
+        Use(PickedEntity())
+    EndIf
+EndIf
+
+If DialogueOn() Then Text(12, 52, DialogueLine$())
+If InventoryHas(&quot;key&quot;) Then Text(12, 72, &quot;You have the key&quot;)
+</code></pre>
+<p><code>InventoryCount()</code> is how many names you hold. <code>InventoryItem(i)</code> is name <code>i</code> starting at <code>0</code>. <code>InventoryRemove("key")</code> drops one copy of that name from the list. It does not respawn the mesh.</p>
+<h2 id="7-footsteps">7. Footsteps</h2>
+<p><code>SetPlayer</code> is who the steps measure, and it also starts the world bubble described in <a href="STREAM.html">STREAM.md</a>. <code>SetWorldBubble(0)</code> keeps it as the footstep body only. <code>RoomAudio</code> is the clip for the room you are in, including room <code>0</code> if you want outdoor steps.</p>
+<pre><code class="language-basic">stepSnd = Sound.Load(&quot;assets/step.wav&quot;)
+RoomAudio(hall, stepSnd, 0.4)
+</code></pre>
+<p>The clip plays about once a metre. <code>reverb</code> is <code>0</code>–<code>1</code>. There is no convolution reverb. Above <code>0</code>, the same clip plays again, quieter, about 0.12 seconds later.</p>
+<h2 id="8-actors">8. Actors</h2>
+<p>Three states. <code>ActorState(ent)</code> returns the number.</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td>Idle. The player is farther than <code>aggro</code>.</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td>Chase. Walks toward <code>SetPlayer</code> and samples <code>TerrainHeight</code>.</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td>Attack. Within 1.5 units. The actor stops there.</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-basic">wolf = CreateCube()
+Entity.SetPos(wolf, 28, TerrainHeight(28, 24) + 0.4, 24)
+CreateActor(wolf, 11, 4)
+</code></pre>
+<p><code>11</code> is the aggro distance. <code>4</code> is the speed. Defaults are <code>8</code> and <code>3.2</code> if you omit them. <code>Use</code> on the wolf starts a chase even when you are still outside aggro. Attack does not deal damage. You read <code>ActorState</code> and apply damage yourself. Scripted towns use <code>CreateBehavior</code> instead (<code>docs/NAV.md</code>). Two-bone aiming is <code>SetIK</code>.</p>
+<h2 id="9-save-and-load">9. Save and load</h2>
+<pre><code class="language-basic">If Input.KeyHit(KEY_F5) Then SaveGame(&quot;outdoor.json&quot;)
+If Input.KeyHit(KEY_F9) Then LoadGame(&quot;outdoor.json&quot;)
+</code></pre>
+<p>The file is JSON next to the program when the path is relative. It stores the hour, the player position, the inventory names, which doors are open, visited terrain-chunk keys, the current room, and the dialogue line. It does not store the whole scene. <code>SaveScene</code> is the full dump. <code>LoadGame</code> of a missing file returns <code>0</code> and an error.</p>
+<p>Give every object a room only when it should hide. The player, the camera, the terrain, and the sun stay untagged so a load that calls <code>EnterRoom</code> does not hide the world.</p>
+</main>
+</body>
+</html>

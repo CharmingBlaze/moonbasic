@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geo · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="geo">Geo</h1>
+<p>WGS84 helpers for streaming worlds. <strong>OpenGL 3.3.</strong> No FlatBuffers.</p>
+<h2 id="why-not-githubcomflywavego-geo">Why not <code>github.com/flywave/go-geo</code>?</h2>
+<p><a href="https://github.com/flywave/go-geo">flywave/go-geo</a> is a tile-proxy library: SRS/PROJ transforms, GEOS coverages, TMS/XYZ grids, GCJ-02, geoid, geometry reprojection. Its <code>go.mod</code> <code>replace</code>s sibling CGO trees (<code>go-proj</code>, <code>go-geos</code>, <code>go-geoid</code>) and needs native <strong>PROJ</strong> + <strong>GEOS</strong>. That does not build cleanly on Windows with this module.</p>
+<p>moonBASIC ships a <strong>thin compatible subset</strong> in <code>internal/geo</code> (pure Go):</p>
+<table>
+<thead>
+<tr>
+<th>go-geo</th>
+<th>What we kept</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EPSG:3857 / Web Mercator (<code>MERC_BBOX</code> = ±20037508.342789244)</td>
+<td><code>LonLatToMerc</code> / <code>MercToLonLat</code></td>
+</tr>
+<tr>
+<td>Local metres around a map origin</td>
+<td><code>SetGeoOrigin</code> + <code>GeoProject</code> / <code>GeoUnproject</code> (+X east, +Z north)</td>
+</tr>
+<tr>
+<td>XYZ (OSM/Google) + TMS Y flip</td>
+<td><code>GeoTileX/Y/Z</code>, <code>GeoTMSY</code></td>
+</tr>
+<tr>
+<td>Geometry reproject</td>
+<td><code>LoadGeoJSON</code> (Point / LineString / Polygon)</td>
+</tr>
+<tr>
+<td>DEM / quantized-mesh / GEOS clip</td>
+<td><strong>Not ported.</strong> Use a PNG or <code>GenerateHeightmap</code> + <code>LoadGeoDEM</code> / <code>CreateTerrainFromGeoDEM</code></td>
+</tr>
+</tbody>
+</table>
+<p>Upstream has <strong>no LICENSE file</strong> in-tree. We did not vendor go-geo. <code>internal/geo</code> is original code under this repo’s MIT license.</p>
+<h2 id="commands">Commands</h2>
+<p>See <a href="COMMANDS.html">COMMANDS.md</a> (Geo). Typical setup:</p>
+<pre><code class="language-basic">SetGeoOrigin(-73.9857, 40.7484)
+x# = GeoProject(lon, lat)
+z# = GeoProjectZ()
+t = LoadGeoDEM(&quot;dem.png&quot;, west, south, east, north, 12)
+path = LoadGeoJSON(&quot;route.geojson&quot;)
+</code></pre>
+<p><code>SetGeoOrigin</code> is the streaming-world pin: world XZ <code>(0,0)</code> is that lon/lat. If a world stream exists, its origin is reset to <code>(0,0)</code> so chunks stay around the geo pin. Move the player with <code>GeoProject</code>, then <code>SetStreamOrigin</code> as usual.</p>
+<p><code>LoadGeoDEM</code> / <code>CreateTerrainFromGeoDEM</code> only set the heightfield’s world bounds (<code>ox/oz/worldW/worldD</code>) and flip image rows so the top of the PNG is north. They call existing <code>addTerrain</code> — they do <strong>not</strong> replace <code>CreateTerrain</code>, Terrain-OpenGL splat, or <code>heightmap_gen.go</code>.</p>
+<p><code>GeoHeight(lon, lat)</code> is <code>TerrainHeight</code> at the projected XZ.</p>
+<p>Demo: <code>examples/geo.mb</code>.</p>
+</main>
+</body>
+</html>

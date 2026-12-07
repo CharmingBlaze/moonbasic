@@ -8,7 +8,7 @@ Three backends, one set of commands. `PhysicsBackend$()` / `GetPhysicsBackend$()
 | jolt-go subset | Linux amd64/arm64 or macOS ARM with `-tags joltgo` | Same command names. Linear velocity, bounce, joints, and rotated hulls are a software layer on jolt-go. `PhysicsBackend$()` is still `"jolt"` |
 | Software | `-tags nojolt`, or any other OS/arch | Sphere and box overlap. `PhysicsBackend$()` is `"fallback"` |
 
-The default build on Linux amd64/arm64 and macOS ARM compiles the same native files as Windows (`internal/phys3d/jolt_*_windows.go`). Rows later in this page that split "Windows" from "Linux/macOS" describe `-tags joltgo` and the software fallback. On the default build, use the Windows column.
+The default build on Linux amd64/arm64 and macOS ARM compiles the same native files as Windows (`internal/phys3d/jolt_*_native.go`). Rows later in this page that split "Windows" from "Linux/macOS" describe `-tags joltgo` and the software fallback. On the default build, use the Windows column.
 
 Print `PhysicsBackend$()` when a sample depends on a native joint, vehicle, or cloth sheet.
 

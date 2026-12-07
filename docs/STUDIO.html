@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon Studio · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="moon-studio">Moon Studio</h1>
+<p>Moon Studio is the moonBASIC IDE (<code>ide/</code>) plus the scene editor built into the engine (<code>moon edit</code>). A <strong>project</strong> is a folder with a <code>moon.json</code> at its root. With a project open, F5 runs the project's main script instead of the current tab, the Explorer shows the project folder, and Build packages the main script into the project's output folder.</p>
+<h2 id="profiler">Profiler</h2>
+<p>Run with F5 from the IDE and the game prints <code>@prof</code> on stderr about once a second. The gauge icon on the activity bar opens the Profiler sidebar: the same lines as <code>ShowProfiler</code>, then the slowest functions (<code>StatsFuncMs</code>) and the largest loaded files (<code>StatsAssetKB</code>). A run from a terminal does not print that line.</p>
+<h2 id="start-screen">Start screen</h2>
+<p>The start screen opens with the IDE, and from <strong>File → New project…</strong> or <strong>File → Open project… / Recent</strong>:</p>
+<ul>
+<li><strong>New project</strong> picks a template, a name, and a location (default <code>Documents\moonBASIC Projects</code>), then writes the project and opens it.</li>
+<li><strong>Open project</strong> picks a folder. If it has no <code>moon.json</code>, the screen offers to write a default one (main is <code>main.mb</code>, or the first <code>.mb</code> file at the root).</li>
+<li><strong>Recent projects</strong> lists the last ten opened projects, newest first. The list is <code>recentProjects</code> in <code>.ide_settings.json</code> next to the IDE. Missing folders show as missing; the bin icon removes a row.</li>
+<li><strong>Continue without a project</strong> keeps the old single-file behaviour: F5 runs the active tab.</li>
+</ul>
+<p><strong>File → Close project</strong> goes back to the workspace tree and the start screen. <strong>File → Project settings…</strong> (or the gear in the Explorer header) edits <code>moon.json</code>.</p>
+<h2 id="templates">Templates</h2>
+<p>Every template writes <code>moon.json</code>, <code>main.mb</code>, and <code>assets/</code> (with a README). The 3D templates also write <code>scenes/main.scene.json</code> with a ground, a sun, a crate, and a pillar.</p>
+<table>
+<thead>
+<tr>
+<th>Template</th>
+<th>What <code>main.mb</code> does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Empty 3D</td>
+<td>Camera, sun, ground, two props; arrow keys orbit the camera</td>
+</tr>
+<tr>
+<td>Empty 2D</td>
+<td><code>Graphics2D</code> window with a bouncing ball and HUD text</td>
+</tr>
+<tr>
+<td>First-person</td>
+<td><code>CreateFPSController</code> / <code>UpdateFPS</code>: WASD, mouse look, jump, sprint, crouch</td>
+</tr>
+<tr>
+<td>Third-person</td>
+<td><code>CreateTPSController</code> / <code>UpdateTPS</code> with a spring-arm camera orbiting with the mouse</td>
+</tr>
+<tr>
+<td>Platformer 2D</td>
+<td>Chipmunk <code>CreateCharacter2D</code> with a floor, a ledge, and a one-way platform</td>
+</tr>
+<tr>
+<td>Top-down 2D</td>
+<td>WASD over a 2000×2000 world of sprites; camera 0 follows with <code>CameraTarget2D</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each template runs as written: <code>MOON_HIDDEN=1 MOON_NO_GRAB=1 MOON_SMOKE_FRAMES=90 moon run main.mb</code> exits 0 with no errors.</p>
+<p>The 3D templates build their scene in code. The same objects are in <code>scenes/main.scene.json</code>; once <code>LoadScene</code> reads version-2 scene files, the code block can be replaced with <code>LoadScene("scenes/main.scene.json")</code> (the comment in <code>main.mb</code> says where).</p>
+<h2 id="moonjson">moon.json</h2>
+<p>Every field is optional. A missing field gets its default; an invalid one is replaced and the IDE prints a <code>moon.json:</code> line in the Output panel. Paths are relative to the project root and may not leave it.</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;MyGame&quot;,
+  &quot;main&quot;: &quot;main.mb&quot;,
+  &quot;window&quot;: { &quot;width&quot;: 1280, &quot;height&quot;: 720, &quot;title&quot;: &quot;MyGame&quot; },
+  &quot;quality&quot;: &quot;auto&quot;,
+  &quot;scenes&quot;: &quot;scenes&quot;,
+  &quot;assets&quot;: &quot;assets&quot;,
+  &quot;build&quot;: { &quot;outputDir&quot;: &quot;dist&quot;, &quot;icon&quot;: &quot;&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;company&quot;: &quot;&quot; }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>folder name</td>
+<td>Shown in the title bar, Explorer, and recent list</td>
+</tr>
+<tr>
+<td><code>main</code></td>
+<td><code>main.mb</code></td>
+<td>The script F5 (and Ctrl+F5, debug) runs. <strong>Run → Run current file</strong> still runs the active tab</td>
+</tr>
+<tr>
+<td><code>window.width</code> / <code>height</code></td>
+<td>1280 / 720 (960 / 540 for 2D templates)</td>
+<td>160–7680 / 120–4320. Templates write them into <code>Graphics3D</code> / <code>Graphics2D</code></td>
+</tr>
+<tr>
+<td><code>window.title</code></td>
+<td><code>name</code></td>
+<td>Templates write it into <code>SetWindowTitle</code></td>
+</tr>
+<tr>
+<td><code>quality</code></td>
+<td><code>auto</code></td>
+<td><code>auto</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>ultra</code>; 3D templates call <code>SetGraphicsQuality</code> with it</td>
+</tr>
+<tr>
+<td><code>scenes</code></td>
+<td><code>scenes</code></td>
+<td>Where <strong>New scene</strong> puts <code>.scene.json</code> files</td>
+</tr>
+<tr>
+<td><code>assets</code></td>
+<td><code>assets</code></td>
+<td>Models, textures, sounds; load them as <code>"assets/…"</code></td>
+</tr>
+<tr>
+<td><code>build.outputDir</code></td>
+<td><code>dist</code></td>
+<td>The Build dialog's default output folder</td>
+</tr>
+<tr>
+<td><code>build.icon</code>, <code>version</code>, <code>company</code></td>
+<td><code>""</code>, <code>1.0.0</code>, <code>""</code></td>
+<td><code>moon build</code> stamps them into the Windows binary (icon, Properties → Details)</td>
+</tr>
+<tr>
+<td><code>build.profile</code>, <code>profiles</code></td>
+<td><code>dev</code>, none</td>
+<td><code>moon build</code>'s default profile and custom profiles; see <a href="RELEASE.html#profiles">RELEASE.md</a></td>
+</tr>
+</tbody>
+</table>
+<p>The engine does not read <code>moon.json</code> when a game runs; <code>moon build</code> reads its name, folders, and <code>build</code> fields. Changing the window or quality fields changes what new templates write, not an existing <code>main.mb</code>.</p>
+<p>When F5 runs the project, an open tab of the main script with unsaved edits runs as it is in the editor; otherwise the file on disk runs. Breakpoints apply when the active tab is the main script. The program's working folder is the main script's folder.</p>
+<h2 id="scenes">Scenes</h2>
+<ul>
+<li><code>.scene.json</code> files show with a clapperboard icon in the Explorer.</li>
+<li><strong>New scene</strong> (File menu, the Explorer header, or the Scene panel) writes an empty version-2 scene, <code>{"version": 2, "environment": {}, "entities": []}</code>, opens it, and launches the scene editor.</li>
+<li><strong>Double-click</strong> a scene in the Explorer, or press <strong>Edit Scene</strong> in the Scene panel, to run <code>moon edit &lt;file&gt; -project &lt;root&gt;</code>. One editor window per file: asking again raises the open one.</li>
+<li>The editor's output streams to the Output panel as <code>[editor] …</code>. <code>@editor {"event":"saved","file":"…"}</code> reloads the Scene panel and any unedited tab of that file; <code>@editor {"event":"play"}</code> runs the project like F5.</li>
+<li>If <code>moon edit</code> exits with an error before sending any <code>@editor</code> line (for example a <code>moon.exe</code> built before the scene editor existed), the Output panel says the editor did not start and how to rebuild <code>moon.exe</code>.</li>
+<li>The Scene panel lists the active JSON tab, or the last scene opened, as a tree: each entity's name and kind under its <code>parent</code> (a uid), with its position (<code>pos: [x, y, z]</code>, or <code>x</code>/<code>y</code>/<code>z</code> in older <code>SaveScene</code> dumps).</li>
+<li>The 3D templates' <code>main.mb</code> calls <code>LoadScene("scenes/main.scene.json")</code> and finds objects with <code>FindEntity</code>, so what you change in the editor is what the game loads. The format is in <a href="SCENES.html">SCENES.md</a>.</li>
+</ul>
+<h2 id="scene-editor">Scene editor</h2>
+<p><code>moon edit [file.scene.json] [-project dir]</code> opens a scene in the engine itself, so it looks exactly as it will in the game: the same renderer, lights, shadows, materials, and post-processing. With no file it opens <code>scenes/main.scene.json</code> in the project. The IDE starts it for you; it also works on its own from a terminal.</p>
+<p><img alt="Scene editor" src="images/editor.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Viewport</td>
+<td>Right drag orbits, middle drag (or Shift + right drag) pans, the wheel zooms, F focuses the selection. Click selects (Ctrl or Shift + click adds). A grid shows the world X (red) and Z (blue) axes; lights, pivots, and cameras show as crosses</td>
+</tr>
+<tr>
+<td>Gizmo</td>
+<td>W move, E rotate, R scale. <strong>Local</strong> switches between local and world axes; <strong>Snap</strong> snaps to the step beside it (metres, degrees, scale)</td>
+</tr>
+<tr>
+<td>Hierarchy</td>
+<td>Every entity, nested under its parent, with a search box. Right click: Focus, Duplicate, Delete, Unparent, Parent to … (keeps the object where it is on screen)</td>
+</tr>
+<tr>
+<td>Inspector</td>
+<td>Name, visibility, position / rotation / scale (Blitz axes and degrees), colour, PBR on/off, metallic, roughness, emissive, shading (PBR, unlit, toon), light colour / intensity / range, area light size and intensity, camera field of view</td>
+</tr>
+<tr>
+<td>Assets</td>
+<td>Meshes and images under the project's <code>assets/</code> folder. Double-click a mesh to add it; double-click an image to put it on the selected object</td>
+</tr>
+<tr>
+<td>Add menu</td>
+<td>Primitives, pivot, point / spot / directional / area light, camera, and meshes from <code>assets/</code></td>
+</tr>
+<tr>
+<td>File menu</td>
+<td>New scene, Open (any <code>.scene.json</code> in the project), Save (Ctrl+S), Save As</td>
+</tr>
+<tr>
+<td>Edit menu</td>
+<td>Undo (Ctrl+Z), Redo (Ctrl+Y or Ctrl+Shift+Z), Duplicate (Ctrl+D), Delete (Del), Select None (Esc)</td>
+</tr>
+<tr>
+<td>View menu</td>
+<td>Editor light (so an unlit scene is visible), grid, and debug overlays: physics shapes, light ranges, bounds, entity IDs</td>
+</tr>
+<tr>
+<td>Play (F5)</td>
+<td>Saves, then runs the project's main script. From the IDE it asks the IDE to run it, like F5 there</td>
+</tr>
+</tbody>
+</table>
+<p>Undo covers adding, deleting (children included), duplicating, every inspector edit, and every gizmo drag, up to 200 steps. Each step restores the entity's whole scene row (material, body, light, tags, script), not only its transform.</p>
+<p>The editor's own camera and light are not part of the scene and are never saved. Physics does not run while editing; bodies saved in the scene come alive when the game loads it.</p>
+<p><strong>Not yet:</strong> a 2D editor (sprites, tilemaps), dockable panels, a material node editor, an animation timeline, editing body and prefab override settings in the inspector (edit the scene file for those), and playing inside the editor window (the game opens its own window).</p>
+<p>For screenshots and automated checks, <code>MOON_SHOT=n:path</code> saves frame <code>n</code> of any program (or the editor) as a PNG, and <code>MOON_EDITOR_SELECT=name</code> selects an entity when the editor opens.</p>
+</main>
+</body>
+</html>

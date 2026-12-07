@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadows · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="shadows">Shadows</h1>
+<p>G3N 0.2 has no shadow, CSM, or shadow-map API. moonBASIC owns a <strong>dedicated shadow pass</strong> (depth atlas, then the main camera pass) on OpenGL <strong>3.3</strong>. Lighting still uses G3N scene/renderer/gls. Dummy 1×1 <code>ShadowMap</code> when shadows are off.</p>
+<h2 id="default-path">Default path</h2>
+<p>Shadows are <strong>on by default</strong> (World construction and <code>Graphics3D</code>), like Blitz3D. Meshes cast and receive by default, and the first directional light automatically becomes the shadow-casting sun. Use <code>EnableShadows False</code>, <code>EntityCastShadow entity, False</code>, or <code>EntityReceiveShadow entity, False</code> to opt out. The first two valid depth frames stay fully lit so a follow-cam ease cannot stamp a cascade-sized umbra.</p>
+<p>The depth bias is a texel and a half in meters, of each sun cascade, and of a spot or point light's map at that distance, so small objects keep shadows that touch them at any range. <code>SetShadowBias</code> scales it, with <code>0.0025</code> as neutral: raise it if a surface speckles, lower it if a shadow floats.</p>
+<p><strong>PCF on <code>DEPTH_COMPONENT</code></strong>, 4-cascade directional CSM fitted to the <strong>camera frustum</strong> (not a play-plane disc). Default quality is <strong>High</strong>: 4 × 2048 with PCSS, and PCF on lower tiers: 5 hardware-compared samples on a Vogel disk (9 when <code>SetShadowPCF</code> ≥ 4). EVSM/MSM remain optional filters; they must not be the Platform 64 default (they can self-shadow a whole plane).</p>
+<p><code>examples/platform64.mb</code> uses <code>SetShadowQuality "high"</code>. <code>examples/claw.mb</code> uses PCF (<code>SetShadowQuality 0, 4</code>). <code>SetShadowEVSM</code> / <code>SetShadowFilter "evsm"</code> still work.</p>
+<p>PCF taps stay inside the cascade tile they started in, and the sample is lifted along the normal only on grazing faces, so shadows stay solid under feet and platform edges. If a contact looks detached from the mesh, lower <code>SetShadowBias</code> before raising the map size. <code>"high"</code> is PCF.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What you see</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EnableShadows [on]</code></td>
+<td>Depth pass + <code>mbshadow</code> / <code>mbphysical</code> / <code>mbterrain</code> receive. Shadow multiplies <strong>direct sun (and local lights)</strong> only — never ambient, IBL, or emissive.</td>
+</tr>
+<tr>
+<td><code>ShadowCascades n</code></td>
+<td>Directional CSM, 1–4. Practical splits (λ = 0.70 log+uniform) from camera near to shadow distance (~250).</td>
+</tr>
+<tr>
+<td><code>SetShadowDistance n</code></td>
+<td>CSM far plane (about 200–300). Distance fade uses the last 30 units.</td>
+</tr>
+<tr>
+<td><code>SetShadowQuality mode [, pcfTaps]</code></td>
+<td>Filter <code>0</code> PCF, <code>1</code> PCSS, <code>2</code> EVSM, <code>3</code> MSM (names <code>"pcf"</code> / <code>"pcss"</code> / <code>"evsm"</code> / <code>"msm"</code>). <strong>Or</strong> presets <code>"low"</code> 2×1024, <code>"medium"</code> 3×1536, <code>"high"</code> 4×2048, <code>"ultra"</code> 4×4096 (PCF).</td>
+</tr>
+<tr>
+<td><code>SetShadowFilter "pcf"\|"pcss"\|"evsm"\|"msm"</code></td>
+<td>Same four filters as quality 0–3.</td>
+</tr>
+<tr>
+<td><code>SetShadowPCSS True</code> / <code>SetShadowEVSM</code> / <code>SetShadowMSM</code></td>
+<td>Same filters as above.</td>
+</tr>
+<tr>
+<td><code>SetShadowPCF k</code></td>
+<td>PCF taps (minimum 3). <code>k&lt;=3</code> is 3×3; higher is Poisson.</td>
+</tr>
+<tr>
+<td><code>SetShadowBias n [, normalBias]</code></td>
+<td>Receiver bias plus slope-aware GLSL bias. Depth pass also uses polygon offset. Optional <code>ShadowNormalBias</code> in texels.</td>
+</tr>
+<tr>
+<td><code>EntityCastShadow id, on</code> / <code>CastShadow</code></td>
+<td>Per-mesh cast. Sky, water, and particles never cast. Default on for meshes.</td>
+</tr>
+<tr>
+<td><code>EntityReceiveShadow id, on</code> / <code>ReceiveShadow</code></td>
+<td>Per-mesh receive. Default on.</td>
+</tr>
+</tbody>
+</table>
+<p>Out-of-cascade / failed samples are <strong>lit (1.0)</strong>. Cascades blend across the last <strong>10%</strong> of each split. Texel snap stabilizes shimmer. Light-space Z is padded 30–100 units so tall casters are not clipped.</p>
+<h2 id="filter-modes-03">Filter modes (0–3)</h2>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Name</th>
+<th>What you see</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>PCF</td>
+<td><strong>Default.</strong> 3×3 or Poisson on the depth atlas.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>PCSS</td>
+<td>Blocker search, then PCF as wide as the gap to the blocker, in meters: sharp at a tree's foot, soft at its tip. <code>SetShadowLightSize</code> scales it. The widest edge is about 28 texels of the nearest cascade, the same width in every cascade.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>EVSM</td>
+<td>Exponential variance on a blurred moment map. Optional; can crush large receivers if moments are wrong.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>MSM</td>
+<td>Four-moment maps. Same moment-pass + blur idea.</td>
+</tr>
+</tbody>
+</table>
+<p>Ambient / hemisphere / IBL are <strong>not</strong> multiplied by the shadow term. Raise <code>SetAmbientLight</code> if contacts look too black.</p>
+<pre><code class="language-basic">EnableShadows True
+SetShadowQuality &quot;high&quot;
+SetShadowBias 0.0018, 1
+SetAmbientLight 40, 50, 65
+</code></pre>
+<p>| <code>ShadowMapSize n</code> / <code>SetShadowResolution(n)</code> | Depth tile resolution (256–8192). <code>SetLightShadowRes(light, n)</code> stores per-light; CSM sun also updates this. |
+| <code>SetLightShadow light, True</code> | Directional light aims the CSM (same vector as G3N position / sky sun). Point and spot lights each get their own map (cubemap faces / perspective). |
+| <code>SetShadowLightSize n</code> | How wide the sun looks for PCSS: the edge widens by this many meters per meter from the blocker. Default <code>0.04</code>; the real sun is about <code>0.005</code>. |
+| <code>EnableShadowCache</code> / <code>SetShadowCache</code> / <code>EnableShadowCaching</code> | Far cascades redraw in turns, not every frame. On by default; off redraws them all. The same as <code>SetShadowTurns</code>. |</p>
+<p>| <code>EnableShadowAtlas</code> / <code>SetShadowAtlas</code> | Pack directional cascades + point faces + spot maps into a square-ish atlas. |
+| <code>EnableContactShadows</code> / <code>SetContactShadows</code> | Tight shadow-map search. Darkens receivers whose neighbor texels are only slightly closer (feet, props on the ground). |
+| <code>EnableScreenSpaceShadows</code> / <code>SetScreenSpaceShadows</code> / <code>SetSSS n</code> | Wider search. The integer is quality 1–4 (radius and depth window). <code>0</code> is off. |
+| <code>SetShadowSoftness n</code> / <code>ShadowSoftness n</code> | Scales the PCF sample radius. <code>1</code> is the usual width. <code>0</code> is treated as <code>1</code>. |
+| <code>SetShadowColor r, g, b</code> / <code>ShadowColor r, g, b</code> | Tint mixed into the shadowed term. |
+| <code>SetShadowFade near, far</code> | Fade the directional shadow out between two view-space depths. The fade runs when <code>far</code> is greater than <code>near</code>. |</p>
+<h2 id="point-and-spot-shadows">Point and spot shadows</h2>
+<p><code>SetLightShadow light, True</code> gives a point light six map faces and a spot light one, up to two of each, and <code>examples/lighting.mb</code> shows both. A shadow stays solid across the light's range and fades only over its last fifth, where the light itself has faded. The shadow camera's near plane is a fiftieth of the range, kept within 0.2 to 2 m, so a caster closer to the light than that casts none. A faint dotted line that once showed inside a point light's shadow on a wall went with the bias fix in November 2026, in <code>examples/lighting.mb</code>.</p>
+<h2 id="implementation-notes">Implementation notes</h2>
+<ul>
+<li>Directional CSM: one sun, up to <strong>4</strong> cascades fitted to each camera-frustum slice. Atlas tiles (not a <code>TEXTURE_2D_ARRAY</code> yet).</li>
+<li>Point lights: six perspective 90° faces in the atlas. Up to two shadowed point lights.</li>
+<li>Spot lights: one perspective map from the cone. Up to two shadowed spot lights.</li>
+<li>Depth pass is empty-fragment for PCF/PCSS; moment shaders still run for EVSM/MSM. Alpha-test depth shader for textured cutouts (<code>EntityTexture</code>).</li>
+<li>Hidden meshes, sky, particles, and <code>EntityCastShadow False</code> do not cast.</li>
+<li>Depth pass uses a G3N <code>*gls.Program</code> + <code>gs.UseProgram</code>. Light basis uses <code>CrossVectors</code> (G3N <code>Cross</code> mutates the receiver).</li>
+</ul>
+</main>
+</body>
+</html>

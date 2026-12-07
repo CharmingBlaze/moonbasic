@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="animation">Animation</h1>
+<p>Skeletal clips come from <code>LoadAnimMesh</code> (<code>.gltf</code> / <code>.glb</code>). FBX translation curves come in with <code>LoadMesh</code>. The command list is in <a href="COMMANDS.html#mesh-animation-gltf">COMMANDS.md</a>. This page is how a character blends, walks, masks a layer, and fires a footstep.</p>
+<h2 id="pose-stack">Pose stack</h2>
+<p>Each frame an animated entity is posed in this order:</p>
+<ol>
+<li><strong>Base pose</strong>: the playing blend tree, or the current clip (mixed with the previous clip by <code>SetAnimBlend</code>).</li>
+<li><strong>Crossfade</strong>: while <code>CrossfadeAnim</code> or <code>PlayBlendTree e, tree, fade#</code> runs, the old animation keeps playing and is mixed out with a smoothstep curve.</li>
+<li><strong>Layers</strong>: <code>SetAnimLayer</code> overrides and <code>SetAnimAdditive</code> deltas on top.</li>
+</ol>
+<p>Every clip is sampled from the bind pose, so a node one clip does not key is not left at another clip's value.</p>
+<h2 id="1d-locomotion">1D locomotion</h2>
+<pre><code class="language-basic">hero = LoadAnimMesh(&quot;assets/walker.gltf&quot;)
+loco = CreateBlendTree(hero, 1)
+AddBlendClip(loco, &quot;idle&quot;, 0)     ; threshold = speed in m/s
+AddBlendClip(loco, &quot;walk&quot;, 1.5)
+AddBlendClip(loco, &quot;run&quot;, 4.0)
+PlayBlendTree(hero, loco)
+
+; each frame
+SetBlendParam(loco, speed)
+</code></pre>
+<p>The two thresholds either side of the parameter share the weight linearly. Below the lowest or above the highest threshold, that end clip gets all of it. Thresholds can be added in any order.</p>
+<h2 id="2d-strafe">2D strafe</h2>
+<pre><code class="language-basic">strafe = CreateBlendTree(hero, 2)
+AddBlendClip(strafe, &quot;idle&quot;, 0, 0)
+AddBlendClip(strafe, &quot;walk&quot;, 0, 1.5)
+AddBlendClip(strafe, &quot;strafe_left&quot;, -1.5, 0)
+AddBlendClip(strafe, &quot;strafe_right&quot;, 1.5, 0)
+SetBlendParam(strafe, sideSpeed, forwardSpeed)
+</code></pre>
+<p>2D trees use gradient band interpolation. The weights always sum to 1, a parameter exactly on a clip's point plays only that clip, and outside the points the nearest edge clips win.</p>
+<h2 id="phase-sync">Phase sync</h2>
+<p>Trees are synced by default. All clips share one normalized phase (0–1), and the phase advances at the weighted average cycle length. A 1 s walk and a 0.6 s run therefore stay in step at every blend, with no foot sliding or double steps. <code>SetBlendTreeSpeed tree, speed#, 0</code> lets each clip run on its own clock instead, for clips that are not cycles. <code>BlendTreePhase(tree)</code> returns the shared phase, which you can use for footstep sounds.</p>
+<h2 id="crossfades">Crossfades</h2>
+<pre><code class="language-basic">CrossfadeAnim(hero, &quot;wave&quot;, 0.35)   ; into a clip
+PlayBlendTree(hero, loco, 0.35)     ; back into the tree
+</code></pre>
+<p>The source keeps animating during the fade. Starting a new fade while one is still running freezes the current mixed pose and fades from that, so the pose never pops. <code>CrossfadeProgress(hero)</code> returns 0–1, and <code>Animate</code> cancels any tree or fade.</p>
+<h2 id="clip-graph">Clip graph</h2>
+<p><code>CreateAnimGraph(entity)</code> returns an id. <code>AnimState graph, name$, clipIndex</code> records a clip on that entity. The first state becomes current. <code>AnimGo graph, name$</code> switches to that clip and starts it from the beginning at speed 1. <code>AnimUpdate$(graph)</code> is the current state name.</p>
+<p><code>AddAnimTransition graph, from$, to$, func$</code> is checked every frame. <code>from$</code> of <code>*</code> matches any state. When <code>Function func()</code> returns nonzero, the graph calls <code>AnimGo</code> into <code>to$</code>. The script can still call <code>AnimGo</code> itself.</p>
+<pre><code class="language-basic">g = CreateAnimGraph(hero)
+AnimState g, &quot;idle&quot;, 0
+AnimState g, &quot;run&quot;, 1
+AddAnimTransition g, &quot;idle&quot;, &quot;run&quot;, &quot;ShouldRun&quot;
+
+Function ShouldRun()
+    Return speed &gt; 1.5
+End Function
+</code></pre>
+<p><code>SolveTwoBone(ax, ay, tx, ty, len1, len2)</code> solves a 2D reach and returns the shoulder angle in degrees. <code>IKBend()</code> is the elbow angle from the last solve. Bone IK on a skeleton is <code>SetIK</code> / <code>SetIKChain</code> in <a href="COMMANDS.html#mesh-animation-gltf">COMMANDS.md</a>.</p>
+<h2 id="root-motion-and-masks">Root motion and masks</h2>
+<p>A clip moves the skeleton inside the entity. Root motion takes that motion and applies it to the entity instead, so a walk cycle actually walks.</p>
+<p><code>SetRootMotion e, on [, bone$] [, useY]</code> watches one bone. The first frame plants that bone. Later frames move the entity by the change since last frame, then put the bone back on the plant. Without that plant, the same offset would be added again every frame. <code>useY</code> 0 (the default) ignores vertical motion, which keeps a walk on the floor. The bone name is a glTF or FBX node name. An empty name uses the first child of the entity.</p>
+<pre><code class="language-basic">SetRootMotion hero, 1, &quot;Hips&quot;
+</code></pre>
+<p>Layers normally move every bone. <code>SetBoneMask e, slot, bone$, weight#</code> scales one bone on that layer. Weight 0 leaves the bone out. Weight 1 is the layer's own weight. A bone you never name stays at 1. <code>SetBoneMask e, slot, "*"</code> clears the mask.</p>
+<pre><code class="language-basic">SetAnimLayer hero, 0, 1, &quot;wave&quot;
+SetBoneMask hero, 0, &quot;Hips&quot;, 0
+SetBoneMask hero, 0, &quot;Spine&quot;, 0.2
+</code></pre>
+<p>The wave then plays on the arms and only a little on the spine. The hips stay on the base clip.</p>
+<h2 id="bones">Bones</h2>
+<p><code>GetBoneX</code>, <code>GetBoneY</code>, and <code>GetBoneZ</code> read a bone's local position in the same axes as <code>PositionEntity</code>. <code>SetBonePos e, bone$, x, y, z</code> writes that local position. <code>BoneLookAt e, bone$, x, y, z</code> aims the bone at a world point, with world up as +Y.</p>
+<p><code>AttachToBone</code> parents another entity to a bone. <code>SetIK</code> and <code>SetIKChain</code> still solve reach. <code>BoneLookAt</code> does not replace them. It only turns the bone node.</p>
+<h2 id="events-recording-retarget">Events, recording, retarget</h2>
+<p><code>AnimEvent e, time, func$</code> calls <code>Function func(time)</code> when the clip clock crosses <code>time</code>, including across a loop. <code>ClearAnimEvents e</code> drops them. A 2D sheet uses <code>SpriteAnimEvent sprite, frame, func$</code> instead, and fires when <code>AnimateSprite</code> lands on that frame.</p>
+<p><code>AnimRecord e, 1</code> starts sampling every named bone under the entity. <code>AnimRecord e, 0</code> stops and stores the samples as a clip. Up to 240 samples per bone. That clip plays like an FBX clip and <code>ExportAnimClip e, path$</code> can write it.</p>
+<p><code>AnimRetarget e, "Hips=pelvis,Spine=spine"</code> renames bones on curves already in memory. It does not rebuild a skeleton. The new names have to exist on the mesh you play the clip on.</p>
+<h2 id="files">Files</h2>
+<p><code>LoadAnimMesh</code> reads <code>.gltf</code> and <code>.glb</code> clips. <code>LoadMesh</code> on an ASCII FBX also reads translation curves, and a binary FBX reads them when the file contains <code>KeyTime</code> and <code>KeyValueFloat</code> under an <code>AnimationCurve</code>. Binary curves are paired with limb nodes in the order they appear, X then Y then Z. They are not matched through FBX connection nodes.</p>
+<p><code>ExportAnimClip e, file$</code> writes glTF 2.0 JSON. Each bone is a node. Each bone's translation keys sit in one embedded base64 buffer. The file is JSON, not a <code>.glb</code>.</p>
+<h2 id="morphs">Morphs</h2>
+<p><code>SetMorph e, index, weight</code> stores a blend-shape weight from 0 to 1. <code>GetMorph</code> reads it back. <code>MorphCount</code> is how many weights are stored, or how many the mesh reports when that number is larger. If the mesh really is morph geometry, the weight is copied onto it. A plain mesh keeps the number and does not change shape.</p>
+<p><code>SetViseme e, shape$, weight</code> is five named slots on that same list: <code>aa</code> 0, <code>ee</code> 1, <code>oh</code> 2, <code>mm</code> 3, <code>fv</code> 4. There is no face rig and no audio-to-viseme pass. You pick the shape.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Blending is a local-transform mix per node, the same quality as <code>SetAnimBlend</code>.</li>
+<li>Each weighted clip is sampled once per frame, so a tree costs about one clip evaluation per clip with a non-zero weight.</li>
+<li>Trees belong to one entity.</li>
+<li>Root motion uses the bone's local translation delta. It does not read a separate root-motion track from glTF.</li>
+<li>Binary FBX curves are translation only, and the bone match is file order, not the FBX connection graph.</li>
+<li><code>ExportAnimClip</code> does not write rotation or scale channels.</li>
+</ul>
+</main>
+</body>
+</html>

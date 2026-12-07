@@ -1,0 +1,1893 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>moonBASIC Roadmap · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="moonbasic-roadmap">moonBASIC Roadmap</h1>
+<p>The full moonBASIC engine specification as a checklist, marked against the code as of <strong>2026-10-31</strong> (<code>moonbasic-baseline</code> / <code>main</code> at <code>e380a45</code>).</p>
+<p>moonBASIC is four products:</p>
+<ol>
+<li><strong>moonBASIC language:</strong> the BASIC dialect, interpreter, and <code>moon compile</code> native compiler.</li>
+<li><strong>Moon Engine:</strong> the 2D/3D runtime (G3N on OpenGL 3.3, Ebiten 2D, Jolt 3D physics, Chipmunk 2D physics, Oto audio).</li>
+<li><strong>Moon Studio:</strong> the IDE (<code>moonBASICIDE.exe</code>, <code>ide/</code>).</li>
+<li><strong>Moon Builder:</strong> <code>moon build</code>, <code>moon compile</code>, packaging, and export.</li>
+</ol>
+<p>The design goal is the simplicity of Blitz3D with the capabilities of a modern engine, on hardware from 2016 onward. The BASIC language stays the heart of the product: a developer should never need Go, G3N, or Jolt to make a game.</p>
+<p><a href="STATUS.html">docs/STATUS.md</a> is the short, per-system view of what ships. This file is the long view: every item in the spec, and what is left.</p>
+<h2 id="how-to-read-this">How to read this</h2>
+<table>
+<thead>
+<tr>
+<th>Mark</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>- [x]</code></td>
+<td>Done: in the code, with the command or file that proves it</td>
+</tr>
+<tr>
+<td><code>- [ ] … **Partial:**</code></td>
+<td>Some of it exists; the note says what is missing</td>
+</tr>
+<tr>
+<td><code>- [ ] … Missing</code></td>
+<td>Not started</td>
+</tr>
+</tbody>
+</table>
+<p>Command names in the spec are suggestions. Where moonBASIC has the feature under another name (often the Blitz3D one), the item is marked done and the real name is given. Each item was checked against the registered command tables in <code>internal/runtime</code>, the language in <code>internal/parse</code> and <code>internal/interp</code>, <code>cmd/moon</code>, and <code>ide/</code>. Documentation alone was not counted.</p>
+<p><strong>Keeping it current:</strong> when a feature lands, tick its item here in the same change and name the command, then run <code>go run tools/roadmap_counts.go</code> to recount the table below.</p>
+<h2 id="where-things-stand">Where things stand</h2>
+<p>Coverage counts a partial item as half.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Done</th>
+<th>Partial</th>
+<th>Missing</th>
+<th>Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#1-core-engine-architecture">1. Core engine architecture</a></td>
+<td>12</td>
+<td>14</td>
+<td>1</td>
+<td>70%</td>
+</tr>
+<tr>
+<td><a href="#2-moonbasic-programming-language">2. MoonBASIC programming language</a></td>
+<td>50</td>
+<td>19</td>
+<td>11</td>
+<td>74%</td>
+</tr>
+<tr>
+<td><a href="#3-2d-graphics-engine">3. 2D graphics engine</a></td>
+<td>75</td>
+<td>4</td>
+<td>11</td>
+<td>86%</td>
+</tr>
+<tr>
+<td><a href="#4-3d-graphics-engine">4. 3D graphics engine</a></td>
+<td>109</td>
+<td>15</td>
+<td>14</td>
+<td>84%</td>
+</tr>
+<tr>
+<td><a href="#5-physics-jolt">5. Physics (Jolt)</a></td>
+<td>45</td>
+<td>8</td>
+<td>3</td>
+<td>88%</td>
+</tr>
+<tr>
+<td><a href="#6-terrain-and-world-building">6. Terrain and world building</a></td>
+<td>36</td>
+<td>9</td>
+<td>5</td>
+<td>81%</td>
+</tr>
+<tr>
+<td><a href="#7-water-and-environment">7. Water and environment</a></td>
+<td>26</td>
+<td>4</td>
+<td>1</td>
+<td>90%</td>
+</tr>
+<tr>
+<td><a href="#8-particles-and-visual-effects">8. Particles and visual effects</a></td>
+<td>26</td>
+<td>3</td>
+<td>4</td>
+<td>83%</td>
+</tr>
+<tr>
+<td><a href="#9-animation-and-skeletal-systems">9. Animation and skeletal systems</a></td>
+<td>16</td>
+<td>3</td>
+<td>1</td>
+<td>88%</td>
+</tr>
+<tr>
+<td><a href="#10-audio-engine">10. Audio engine</a></td>
+<td>18</td>
+<td>4</td>
+<td>15</td>
+<td>54%</td>
+</tr>
+<tr>
+<td><a href="#11-ui-engine">11. UI engine</a></td>
+<td>26</td>
+<td>5</td>
+<td>7</td>
+<td>75%</td>
+</tr>
+<tr>
+<td><a href="#12-navigation-and-ai">12. Navigation and AI</a></td>
+<td>20</td>
+<td>3</td>
+<td>0</td>
+<td>93%</td>
+</tr>
+<tr>
+<td><a href="#13-networking-and-multiplayer">13. Networking and multiplayer</a></td>
+<td>9</td>
+<td>4</td>
+<td>6</td>
+<td>58%</td>
+</tr>
+<tr>
+<td><a href="#14-input-and-controller-system">14. Input and controller system</a></td>
+<td>21</td>
+<td>5</td>
+<td>6</td>
+<td>73%</td>
+</tr>
+<tr>
+<td><a href="#15-rendering-and-graphics-quality">15. Rendering and graphics quality</a></td>
+<td>33</td>
+<td>5</td>
+<td>7</td>
+<td>79%</td>
+</tr>
+<tr>
+<td><a href="#16-assets-and-import-pipeline">16. Assets and import pipeline</a></td>
+<td>31</td>
+<td>6</td>
+<td>20</td>
+<td>60%</td>
+</tr>
+<tr>
+<td><a href="#17-scenes-and-prefabs">17. Scenes and prefabs</a></td>
+<td>16</td>
+<td>7</td>
+<td>8</td>
+<td>63%</td>
+</tr>
+<tr>
+<td><a href="#18-moon-studio-ide--editor">18. Moon Studio (IDE / editor)</a></td>
+<td>34</td>
+<td>12</td>
+<td>35</td>
+<td>49%</td>
+</tr>
+<tr>
+<td><a href="#19-shaders-and-visual-programming">19. Shaders and visual programming</a></td>
+<td>8</td>
+<td>3</td>
+<td>2</td>
+<td>73%</td>
+</tr>
+<tr>
+<td><a href="#20-development-and-debugging-tools">20. Development and debugging tools</a></td>
+<td>36</td>
+<td>7</td>
+<td>3</td>
+<td>86%</td>
+</tr>
+<tr>
+<td><a href="#21-optimization-and-performance">21. Optimization and performance</a></td>
+<td>14</td>
+<td>8</td>
+<td>16</td>
+<td>47%</td>
+</tr>
+<tr>
+<td><a href="#22-graphics-api-and-platform">22. Graphics API and platform</a></td>
+<td>11</td>
+<td>3</td>
+<td>4</td>
+<td>69%</td>
+</tr>
+<tr>
+<td><a href="#23-build-system-and-export">23. Build system and export</a></td>
+<td>20</td>
+<td>6</td>
+<td>6</td>
+<td>72%</td>
+</tr>
+<tr>
+<td><a href="#24-project-management">24. Project management</a></td>
+<td>4</td>
+<td>3</td>
+<td>4</td>
+<td>50%</td>
+</tr>
+<tr>
+<td><a href="#25-documentation-and-community">25. Documentation and community</a></td>
+<td>3</td>
+<td>9</td>
+<td>4</td>
+<td>47%</td>
+</tr>
+<tr>
+<td><a href="#26-plugins-and-extensions">26. Plugins and extensions</a></td>
+<td>0</td>
+<td>3</td>
+<td>12</td>
+<td>10%</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>699</strong></td>
+<td><strong>172</strong></td>
+<td><strong>206</strong></td>
+<td><strong>73%</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Strongest:</strong> water and environment, the 2D and 3D engines, terrain, physics, and input. <strong>Weakest:</strong> plugins, optimization tooling, audio, and build/export polish.</p>
+<h2 id="the-moonbasic-10-checklist">The MoonBASIC 1.0 checklist</h2>
+<p>The 32 features the spec will not compromise on for 1.0. <strong>25 of 32 are done.</strong></p>
+<h3 id="language">Language</h3>
+<ul>
+<li>[x] Stable BASIC syntax and compiler/runtime — interpreter, <code>moon compile</code> AOT, <code>moon transpile</code>; no frozen language spec yet</li>
+<li>[x] Variables, functions, types and arrays — <code>Function</code>, <code>Type</code>/<code>Struct</code> with methods, <code>Dim</code>, <code>Enum</code>, <code>Const</code></li>
+<li>[ ] Complete standard library — <strong>Partial:</strong> math, strings, files, JSON/YAML/msgpack, random, time; thin on compression, binary I/O, system info</li>
+<li>[x] Error reporting and debugging — file:line errors, <code>Assert</code>, <code>DebugLog</code>; debugger with step over/into/out, call stack, variables, watches</li>
+<li>[x] BASIC command documentation — <a href="COMMANDS.html">COMMANDS.md</a>, IDE hover and command search</li>
+</ul>
+<h3 id="2d-engine">2D engine</h3>
+<ul>
+<li>[x] Sprite rendering and animation — <code>CreateSprite</code>, <code>SetSpriteSheet</code>, <code>AnimateSprite</code>, <code>FlipSprite</code>, layers</li>
+<li>[x] Tilemaps — layers, <code>LoadTiledMap</code> (.tmx/.tmj), flips, animated tiles, autotiling, per-camera culling</li>
+<li>[x] 2D cameras — camera objects with zoom, rotation, viewports, smooth follow, dead zone, bounds, shake</li>
+<li>[x] 2D collision and physics — Chipmunk bodies, capsules, kinematic, layers and masks, sensors, shape casts, <code>CreateCharacter2D</code></li>
+<li>[x] Basic lighting and particles — <code>CreateLight2D</code>, sun, occluder shadows; 2D particles in world space</li>
+</ul>
+<h3 id="3d-engine">3D engine</h3>
+<ul>
+<li>[x] Primitive geometry and model importing — 13 primitives; glTF/GLB, OBJ, DAE, FBX meshes</li>
+<li>[x] Entity and transform system — Blitz3D entity and transform commands, parenting, quaternions</li>
+<li>[x] Cameras and lighting — perspective/ortho, split-screen, pick; directional/point/spot/area lights, CSM, IBL, probes</li>
+<li>[x] Materials and textures — Phong and PBR, unlit, toon, normal/AO/emissive maps, compressed textures</li>
+<li>[x] Static and animated meshes — <code>LoadMesh</code>, <code>LoadAnimMesh</code>, clips, blend trees, crossfades, IK</li>
+<li>[x] Jolt physics integration — rigid bodies, shapes, joints, characters, vehicles, cloth, casts</li>
+</ul>
+<h3 id="core-systems">Core systems</h3>
+<ul>
+<li>[ ] Scene management — <strong>Partial:</strong> <code>SaveScene</code>/<code>LoadScene</code>, <code>ClearWorld</code>; no named scenes or transitions</li>
+<li>[ ] Resource management — <strong>Partial:</strong> <code>OpenPak</code> zip assets; no central cache or reference tracking</li>
+<li>[x] Input and audio — keyboard, mouse, gamepad, action binds; <code>LoadSound</code>/<code>PlaySound</code>, 3D <code>EmitSound</code>, music</li>
+<li>[x] Serialization — JSON/YAML/MessagePack, scene dumps, save slots, <code>ExportGLTF</code></li>
+<li>[x] Performance profiling — <code>ShowProfiler</code> overlay and <code>Stats*</code> CPU, GPU, memory timings</li>
+</ul>
+<h3 id="moon-studio">Moon Studio</h3>
+<ul>
+<li>[x] Project manager — start screen: new project from six templates, open, recent; <code>moon.json</code> settings</li>
+<li>[x] Scene hierarchy and inspector — <code>moon edit</code>: hierarchy with reparenting and search, inspector, gizmos, undo/redo</li>
+<li>[ ] 2D and 3D viewports — <strong>Partial:</strong> 3D scene editor (<code>moon edit</code>, its own window); no 2D editor</li>
+<li>[x] Integrated code editor — Monaco with highlighting, completion, hover docs, diagnostics via <code>moonsls</code></li>
+<li>[ ] Play-in-editor and debugger — <strong>Partial:</strong> full IDE debugger (stack, variables, watches, F10/F11); the game still runs in a separate window</li>
+<li>[x] Asset browser — <code>AssetBrowser.svelte</code></li>
+</ul>
+<h3 id="deployment">Deployment</h3>
+<ul>
+<li>[x] Windows game exporting — <code>moon build</code>, <code>moon compile</code></li>
+<li>[x] Release and debug builds — <code>moon build -profile dev|debug|release</code>, custom profiles in <code>moon.json</code></li>
+<li>[x] Asset packaging — <code>moon build</code> copies referenced assets and natives</li>
+<li>[x] Runtime independent of editor — <code>moon.exe</code> runs games without the IDE</li>
+<li>[ ] Hardware compatibility testing — <strong>Partial:</strong> auto quality tiers; measured on a Radeon 780M only</li>
+</ul>
+<h2 id="release-roadmap">Release roadmap</h2>
+<table>
+<thead>
+<tr>
+<th>Release</th>
+<th>Scope</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1 Language foundation</td>
+<td>Lexer, parser, interpreter, types, window, input, basic 2D/3D, primitives, cameras, transforms, command docs</td>
+<td><strong>Done</strong></td>
+</tr>
+<tr>
+<td>0.2 Game engine</td>
+<td>Entities, scenes, materials, lighting, Jolt, 2D physics, audio, model import, animation</td>
+<td><strong>Done</strong> (scenes basic)</td>
+</tr>
+<tr>
+<td>0.3 Moon Studio</td>
+<td>Project manager, scene editor, inspector, asset browser, code editor, debugger, play-in-editor, undo/redo</td>
+<td><strong>Partial:</strong> code editor and asset browser only</td>
+</tr>
+<tr>
+<td>0.4 Advanced engine</td>
+<td>Terrain, water, particles, navigation, advanced materials, post-processing, visual shader editor, prefabs</td>
+<td><strong>Mostly done:</strong> no visual shader editor; prefabs minimal</td>
+</tr>
+<tr>
+<td>0.5 Production pipeline</td>
+<td>Asset optimization, export system, build profiles, profilers, platform compatibility, plugins</td>
+<td><strong>Partial:</strong> mesh optimization and export done; no profiles, profilers, or plugins</td>
+</tr>
+<tr>
+<td>1.0 Production release</td>
+<td>Stable language and API, complete docs, reliable export, automated tests, compatibility testing, example games, production editor</td>
+<td><strong>Not yet:</strong> 25 of 32 checklist items</td>
+</tr>
+</tbody>
+</table>
+<p><code>moon version</code> already reports 2.1.0 for the runtime. Against this spec, the product is between 0.4 and 0.5: the engine is ahead, the editor and tooling are behind.</p>
+<h2 id="the-plan">The plan</h2>
+<p>What to build next, in order. Each milestone closes 1.0 checklist items or strengthens what makes moonBASIC different.</p>
+<h3 id="milestone-a-finish-the-2d-engine-done-2026-10-31">Milestone A: finish the 2D engine — done 2026-10-31</h3>
+<p>2D was the weakest part of "one language for 2D and 3D". Examples: <code>camera2d.mb</code>, <code>tilemap2d.mb</code>, <code>lighting2d.mb</code>, <code>platformer2d_physics.mb</code>. Left for later: 2D skeletal animation, light masks, normal-mapped sprites, growing (infinite) tilemaps.
+- 2D camera: zoom, rotation, bounds, smoothing, dead zone, shake, viewports, camera objects
+- Tilemaps: layers, Tiled (TMX/JSON) import, view culling and chunking, animated tiles, flip/rotate, per-tile metadata
+- 2D lighting: point and ambient lights with falloff and an occluder shadow pass
+- 2D physics: collision layers and masks, sensors, kinematic bodies, a platformer character controller
+- Sprites: pivot, blend modes, parenting, arbitrary UV rects</p>
+<h3 id="milestone-b-debugging-and-profiling-done-2026-11-01">Milestone B: debugging and profiling — done 2026-11-01</h3>
+<ul>
+<li><code>DebugLog</code>, <code>Assert</code>, <code>DebugBreak</code>; step over/into/out, call stack, variables, and watches in <code>moon -debug</code> and an IDE debug sidebar</li>
+<li><code>ShowProfiler</code>: frame-time graph, script/physics/render CPU time, GPU time, draws, triangles, memory, GC</li>
+<li><code>DebugDraw</code>: physics shapes, contacts, velocities, joints, raycasts, nav meshes, light ranges, bounds, normals, entity IDs, frustums, audio; <code>DebugLine</code>/<code>DebugSphere</code>/<code>DebugBox</code> for scripts</li>
+<li>Fixed: HUD <code>Text</code> vanished without a shadow-casting sun; planes, quads, and disks carried a hidden pitch that <code>RotateEntity</code> and <code>ScaleEntity</code> fought. The suspected post-pass sRGB problem was not one: the content is tuned for the current output, and encoding it washed scenes out.</li>
+<li>Left for later: multi-file positions in the debugger. Per-function timing, the IDE Profiler panel, and per-asset file sizes are in.</li>
+</ul>
+<h3 id="milestone-c-moon-studio-scene-editing-done-2026-11-01">Milestone C: Moon Studio scene editing — done 2026-11-01</h3>
+<ul>
+<li><code>moon edit</code>: the engine renders the scene with ImGui panels — viewport and orbit camera, click selection, hierarchy, inspector, ImGuizmo move/rotate/scale with snapping, undo/redo, add/duplicate/delete/reparent, assets, Play. The IDE opens it by double-clicking a <code>.scene.json</code>; Play goes back to the IDE</li>
+<li>Scene format v2 (<code>docs/SCENES.md</code>): every editable property round-trips; nested prefabs, overrides, variants; <code>FindEntity</code>, tags, uids</li>
+<li>Projects: start screen, six templates (3D ones load their scene with <code>LoadScene</code>), recent projects, <code>moon.json</code></li>
+<li>Chosen design: the editor is its own engine window beside the IDE, not embedded in it. It renders exactly what the game does; embedding would mean streaming frames or a second (WebGL) renderer</li>
+<li>Left for later: a 2D editor (sprites, tilemaps), editing physics bodies and prefab overrides in the inspector, multi-object gizmos, surface/vertex snapping, playing inside the editor window, dockable panels</li>
+</ul>
+<h3 id="milestone-d-retro-rendering-pack-done-2026-11-01">Milestone D: retro rendering pack — done 2026-11-01</h3>
+<p>Shipped: <code>SetRetroPreset</code> (ps1, n64, gameboy, pico8, dos, cga, lowpoly), low-res and pixel-perfect rendering, render scale, colour banding, Bayer dither, palettes, nearest textures, vertex snapping, affine textures, flat shading, stepped fog. <code>docs/RETRO.md</code>, <code>examples/retro.mb</code>. Left: per-vertex (Gouraud) lighting, 8 × 8 dither, palette-aware lighting.</p>
+<h3 id="milestone-e-content-and-export-pipeline-done-2026-11-01">Milestone E: content and export pipeline — done 2026-11-01</h3>
+<ul>
+<li>Script mesh API: <code>CreateMesh</code>, <code>AddVertex</code>, <code>AddTriangle</code>, <code>VertexCoords</code>, <code>VertexColor</code>, a second UV set, <code>UpdateMesh</code>, on any mesh (<code>docs/MESHES.md</code>, <code>examples/meshbuild.mb</code>)</li>
+<li><code>moon build</code>: <code>-profile dev|debug|release</code>, pak files the runtime opens at startup, Windows icon and version metadata, <code>-headless</code>/<code>-server</code> builds, missing-asset warnings (<code>docs/RELEASE.md</code>)</li>
+<li>Formats: BMP, TGA, WebP, MP3, FLAC, STL, PLY; <code>LoadMusic</code> streams</li>
+<li>Hot reload: textures, meshes, images, shaders, and scripts reload when saved (<code>moon run -watch</code>, on in the IDE)</li>
+<li>Left for later: built-in materials sampling the second UV set, vertex colours under PBR, hot reload of sounds, fonts, and animated meshes, scene-file dependency scanning, patch paks</li>
+</ul>
+<h3 id="milestone-f-audio-and-language-polish">Milestone F: audio and language polish</h3>
+<ul>
+<li>Audio channels: pause/resume, fade, pan, seek, buses, and a short slapback (<code>SetSoundEcho</code>). Streaming music already plays. No room reverb</li>
+<li>Blitz compatibility: <code>Goto</code>/<code>Gosub</code>, <code>Rem</code>, multiline comments, typed <code>Local</code> / <code>Global</code> / <code>Static</code></li>
+<li>Documentation comments (<code>'''</code> above a function). BASIC-level unit tests and benchmarks are still open</li>
+</ul>
+<h3 id="milestone-g-compatibility-testing">Milestone G: compatibility testing</h3>
+<ul>
+<li>Measure the low tier on a 2016-class Intel HD 520 and a 2018-class GTX 1050, the high tier on a current discrete GPU</li>
+<li>Windows in CI; publish a hardware table in <a href="COMPAT.html">COMPAT.md</a></li>
+</ul>
+<h3 id="after-10">After 1.0</h3>
+<p>Plugins, visual shader editor, visual scripting, networking beyond hosted rooms (TCP, WebSocket, prediction, dedicated servers), additional graphics backends (Vulkan, Direct3D, Metal), Android and Web targets.</p>
+<h2 id="full-checklist">Full checklist</h2>
+<h3 id="1-core-engine-architecture">1. Core engine architecture</h3>
+<h4 id="foundation">Foundation</h4>
+<ul>
+<li>[x] Engine core — lifecycle and initialization — <code>graphics3d</code>/<code>graphics2d</code>, <code>renderworld</code>, <code>flip</code>, <code>endgraphics</code></li>
+<li>[ ] Module system — independently loadable subsystems — <strong>Partial:</strong> build tags <code>nojolt</code>, <code>enet</code> only; no runtime-loadable modules</li>
+<li>[ ] Scene manager — create, load, switch scenes — <strong>Partial:</strong> <code>scenesave</code>/<code>sceneload</code>, <code>loadlevel</code>, <code>clearworld</code>; no multiple named scenes</li>
+<li>[x] Entity system — <code>createentity</code>, <code>createpivot</code>, <code>freeentity</code>, <code>cloneentity</code>, entity get/set commands</li>
+<li>[x] Component system — attach behaviours and properties — flecs ECS (<code>ecsadd</code>, <code>ecsquery</code>), <code>createbehavior</code>/<code>setbehavior</code></li>
+<li>[ ] Resource manager — centralized asset management — <strong>Partial:</strong> <code>openpak</code>/<code>setpak</code> zip assets; no central ref-counted cache API</li>
+<li>[ ] Memory manager — allocation and resource tracking — <strong>Partial:</strong> <code>createpool</code>/<code>poolget</code>/<code>poolput</code>, banks; no tracking/reporting</li>
+<li>[ ] Job system — background tasks and parallel work — <strong>Partial:</strong> internal pool (jobs.go); <code>jobsubmit</code> runs synthetic work, not BASIC code</li>
+<li>[ ] Event system — communication between engine systems — <strong>Partial:</strong> <code>callback</code>, <code>setonclick</code>, <code>netregister</code>; no general event bus</li>
+<li>[ ] Time system — delta time, fixed time, timers — <strong>Partial:</strong> <code>deltatime</code>, <code>createtimer</code>, <code>settimescale</code>; no fixed-step API</li>
+<li>[ ] Input system — keyboard, mouse, controller, touch — <strong>Partial:</strong> keyboard/mouse/gamepad via GLFW; no touch</li>
+<li>[x] Platform layer — OS and hardware abstraction — GLFW + build-tagged g3napp_windows.go / g3napp_other.go</li>
+<li>[ ] Configuration — engine and project settings — <strong>Partial:</strong> <code>moon.json</code> drives builds; the runtime doesn't read it yet</li>
+<li>[ ] Logging — runtime and editor — <strong>Partial:</strong> stdout println, <code>shaderlog</code>/<code>computelog</code>; no log levels/files</li>
+<li>[x] Error handling — engine errors and recovery — <code>Try</code>/<code>Catch</code>, <code>throw</code>, panic recover in world.go Flip/RenderWorld</li>
+<li>[x] Serialization — save and load engine data — <code>scenesave</code>/<code>sceneload</code>, <code>saveslot</code>, <code>packsave</code>, <code>jsonsave</code>, <code>saveprefab</code></li>
+<li>[ ] Plugin system — Missing</li>
+<li>[x] Profiler — <code>ShowProfiler</code> overlay and <code>Stats*</code> timings (CPU, GPU, memory)</li>
+</ul>
+<h4 id="architectural-requirements">Architectural requirements</h4>
+<ul>
+<li>[x] Go-first implementation — Go module <code>moonbasic</code>; cgo only for Jolt/GLFW</li>
+<li>[ ] Minimal native dependencies — <strong>Partial:</strong> cgo Jolt, GLFW/OpenGL, libc++.dll; <code>nojolt</code> tag drops Jolt</li>
+<li>[x] Jolt isolated behind a Go API — internal/jolt, internal/phys3d wrappers</li>
+<li>[ ] G3N objects kept out of the public BASIC API — <strong>Partial:</strong> handles are ints, but <code>g3nbutton</code> command leaks G3N name</li>
+<li>[x] Editor code separate from runtime code — ide/ is a separate Go module (Wails app)</li>
+<li>[x] 2D and 3D rendering separate — <code>graphics2d</code> vs <code>graphics3d</code>, commands_2d.go / graphics2d.go</li>
+<li>[x] Headless execution for tests and servers — <code>moon run -headless</code> / <code>MOON_HEADLESS=1</code>: no window or GL, logic, physics, and networking run</li>
+<li>[ ] Low per-frame allocation — <strong>Partial:</strong> pools and interp fast-path cache exist; not measured/enforced</li>
+<li>[ ] Unused subsystems can be disabled — <strong>Partial:</strong> build tags <code>nojolt</code>, <code>enet</code>; nothing else switchable</li>
+</ul>
+<h3 id="2-moonbasic-programming-language">2. MoonBASIC programming language</h3>
+<h4 id="21-syntax">2.1 Syntax</h4>
+<ul>
+<li>[x] Case-insensitive commands — lex.IdentKey lowercases identifiers</li>
+<li>[x] Optional semicolons — <code>:</code> separates statements; <code>;</code> starts a comment so trailing ones are harmless</li>
+<li>[x] Newline-based statements — lexer emits Newline tokens as terminators</li>
+<li>[x] If / Else / ElseIf / EndIf — internal/parse/parse.go <code>if</code>/<code>elseif</code>/<code>endif</code></li>
+<li>[x] For / Next — parse <code>for</code>/<code>next</code>, plus <code>For Each</code>/<code>For In</code></li>
+<li>[x] While / Wend — parse <code>while</code>/<code>wend</code></li>
+<li>[x] Repeat / Until — parse <code>repeat</code>/<code>until</code></li>
+<li>[x] Select / Case — parse <code>select</code>/<code>case</code>/<code>default</code></li>
+<li>[x] Function / EndFunction — parse <code>function</code>, <code>End Function</code></li>
+<li>[x] Type / EndType — parse <code>type</code>/<code>struct</code> with <code>field</code></li>
+<li>[x] Goto / Gosub — <code>Goto label</code> / <code>Gosub label</code> with <code>name:</code> and <code>Return</code></li>
+<li>[x] Comments with <code>;</code> or <code>Rem</code> — <code>;</code>, <code>'</code>, <code>//</code>, and <code>Rem</code> (stops at a colon)</li>
+<li>[x] Multiline comments — <code>/* ... */</code></li>
+<li>[x] Constants — <code>Const</code></li>
+<li>[x] Global and local variables — <code>Global</code>, <code>Local</code>, <code>Static</code></li>
+<li>[ ] Strongly defined variable types — <strong>Partial:</strong> <code>As</code> on params, returns, <code>Dim</code>, <code>Local</code>, <code>Global</code>, and <code>Static</code>. Values stay float64; <code>Integer</code> truncates, <code>Bool</code> is 0/1, <code>String</code> stringifies</li>
+<li>[x] Optional type inference — dynamic typing; <code>As</code> annotations optional</li>
+<li>[x] Arrays and multidimensional arrays — <code>Dim a(x,y)</code>, <code>Redim</code>, <code>Erase</code>, <code>arraysize</code></li>
+<li>[x] Lists and collections — <code>createlist</code>/<code>listadd</code>, <code>createmap</code>/<code>mapset</code>, <code>tablecreate</code></li>
+<li>[x] Enumerations — <code>Enum</code></li>
+<li>[x] Structures — <code>Struct</code> keyword (parseType)</li>
+<li>[x] User-defined types — <code>Type ... Field</code>, <code>New</code>, <code>Delete</code>, <code>Method</code></li>
+<li>[ ] Function overloading — Missing</li>
+<li>[x] Optional parameters — default param values (<code>x = 1</code>) in parseParamList</li>
+<li>[ ] Named parameters — Missing</li>
+<li>[x] Return values — <code>Return</code>, <code>As</code> return type</li>
+<li>[x] Modules and imports — <code>Include</code>, <code>Import "file" As name</code></li>
+<li>[x] Namespaces — <code>Namespace ... End Namespace</code></li>
+<li>[x] Error handling (Try/Catch or equivalent) — <code>Try</code>/<code>Catch</code>/<code>EndTry</code>, <code>throw</code></li>
+<li>[ ] Generics — Missing</li>
+<li>Also: <code>Coroutine</code>/<code>Yield</code>, <code>Data</code>/<code>Read</code>/<code>Restore</code>, state machines (<code>createstatemachine</code>), <code>Strict</code>.</li>
+</ul>
+<h4 id="22-data-types">2.2 Data types</h4>
+<ul>
+<li>[ ] BYTE (8-bit) — Missing (all numbers float64; <code>readbyte</code> file I/O only)</li>
+<li>[ ] SHORT (16-bit) — Missing (<code>readshort</code>/<code>writeshort</code> file I/O only)</li>
+<li>[ ] INT (32-bit) — <strong>Partial:</strong> <code>As Int</code> truncates but stores float64</li>
+<li>[ ] LONG (64-bit) — Missing</li>
+<li>[ ] FLOAT (32-bit) — <strong>Partial:</strong> <code>As Float</code> accepted; stored as float64</li>
+<li>[x] DOUBLE (64-bit) — all numbers are float64 (value.KindNum)</li>
+<li>[x] STRING — value.KindStr, <code>$</code> suffix accepted</li>
+<li>[ ] BOOL — <strong>Partial:</strong> <code>As Bool</code> coerces to 0/1; <code>True</code>/<code>False</code>; no distinct kind</li>
+<li>[ ] VECTOR2 — <strong>Partial:</strong> generic comma vector literal (value.KindVec); no typed Vec2</li>
+<li>[ ] VECTOR3 — <strong>Partial:</strong> generic KindVec literal; no typed Vec3 or math ops</li>
+<li>[ ] VECTOR4 — <strong>Partial:</strong> generic KindVec literal; no typed Vec4</li>
+<li>[ ] COLOR (RGBA) — Missing (colors passed as r,g,b args)</li>
+<li>[ ] ENTITY handle type — <strong>Partial:</strong> entities are plain integer ids</li>
+<li>[ ] TEXTURE handle type — <strong>Partial:</strong> plain integer ids</li>
+<li>[ ] SOUND handle type — <strong>Partial:</strong> plain integer ids</li>
+<li>[ ] IMAGE handle type — <strong>Partial:</strong> plain integer ids</li>
+<li>[ ] Typed handles / nullable references — <strong>Partial:</strong> <code>Null</code> and struct refs; handles untyped ints</li>
+</ul>
+<h4 id="23-modern-language-features">2.3 Modern language features</h4>
+<ul>
+<li>[x] Interpreter mode — <code>moon run</code>, internal/interp tree-walker</li>
+<li>[x] Compiler mode — <code>moon compile</code> / <code>moon transpile</code> (internal/transpile to Go)</li>
+<li>[ ] Bytecode virtual machine — <strong>Partial:</strong> interp/fast.go opcodes for pure-arithmetic functions only</li>
+<li>[x] Native compilation — <code>moon compile</code> transpiles to Go and builds a native binary</li>
+<li>[x] Runtime errors with source line numbers — interp errors formatted <code>line %d:%d</code></li>
+<li>[x] Debugger integration — <code>moon run -debug -break</code>, interp/debug.go step/continue/print</li>
+<li>[x] Hot reload — saved scripts and includes reload by themselves under <code>moon run -watch</code> and the IDE; <code>ReloadScripts</code> by hand</li>
+<li>[x] Code completion — internal/lsp completion/hover/definition (<code>moon lsp</code>)</li>
+<li>[x] Syntax highlighting — editors/vscode/syntaxes/moonbasic.tmLanguage.json</li>
+<li>[x] Documentation comments — <code>'''</code> lines directly above a <code>Function</code> are kept on that function</li>
+<li>[x] Standard library — interp builtins + ~1800 runtime commands</li>
+<li>[ ] Package manager — Missing</li>
+<li>[ ] Module dependency management — <strong>Partial:</strong> <code>Import</code>/<code>Include</code> file paths; no versions/registry</li>
+<li>[ ] Unit testing for BASIC code — Missing (<code>moon smoke</code> only checks programs run)</li>
+<li>[ ] Benchmarking — Missing</li>
+<li>[ ] Asynchronous functions — Missing (coroutines instead)</li>
+<li>[x] Coroutines / cooperative tasks — <code>Coroutine</code>, <code>Yield</code></li>
+<li>[x] Event callbacks — <code>callback</code>, <code>setonclick</code>/<code>setonchange</code>, <code>netregister</code>/<code>onrpc</code></li>
+<li>[x] File and network APIs — <code>openfile</code>/<code>readline</code>/<code>writeline</code>, <code>nethost</code>/<code>netsend</code></li>
+</ul>
+<h4 id="24-standard-library">2.4 Standard library</h4>
+<ul>
+<li>[x] Math — <code>sin</code>, <code>atan2</code>, <code>sqr</code>, <code>pow</code>, <code>clamp</code>, <code>lerp</code>, <code>smoothstep</code>, <code>dot3d</code>, <code>crossx</code></li>
+<li>[x] Strings — <code>len</code>, <code>left</code>, <code>mid</code>, <code>instr</code>, <code>replace</code>, <code>upper</code>, <code>trim</code>, <code>format</code></li>
+<li>[x] Files — <code>openfile</code>, <code>readfile</code>, <code>writefile</code>, <code>readline</code>, <code>fileexists</code>, <code>filesize</code>, <code>seekfile</code></li>
+<li>[ ] Directories — <strong>Partial:</strong> <code>listdir</code>, <code>filetype</code>; no create/delete/change dir</li>
+<li>[ ] Date and time — <strong>Partial:</strong> <code>millisecs</code> only; no calendar date/time (<code>gettimeofday</code> is sky time)</li>
+<li>[x] Random numbers — <code>rnd</code>, <code>rand</code>, <code>seedrnd</code></li>
+<li>[x] Collections — <code>createlist</code>, <code>createmap</code>, <code>tablecreate</code>, <code>For Each</code></li>
+<li>[x] JSON — <code>jsonload</code>, <code>jsonparse</code>, <code>jsonget</code>/<code>jsonset</code>, <code>jsonsave</code>, <code>netsendjson</code></li>
+<li>[x] Binary read/write — <code>readbyte</code>/<code>readshort</code>/<code>readint</code>/<code>readfloat</code> and write equivalents</li>
+<li>[ ] Compression — <strong>Partial:</strong> read-only zip via <code>openpak</code>; no compress/decompress commands</li>
+<li>[x] Networking — <code>nethost</code>, <code>netconnect</code>, <code>netsend</code>, <code>netrecv</code></li>
+<li>[ ] System information — <strong>Partial:</strong> <code>glrenderer</code>, <code>glversion</code>, <code>monitorwidth</code>, <code>getjobworkers</code>; no OS/CPU/RAM</li>
+<li>[x] Debug printing — <code>print</code>, <code>hudprint</code>, <code>-debug</code> mode</li>
+<li>[ ] Memory utilities — <strong>Partial:</strong> <code>createbank</code>/<code>creatememblock</code>, <code>banksize</code>; no peek/poke</li>
+<li>Also: <code>yamlload</code>/<code>yamlsave</code>, msgpack <code>packsave</code>/<code>packload</code>, <code>clipboard</code>/<code>setclipboard</code>.</li>
+</ul>
+<h3 id="3-2d-graphics-engine">3. 2D graphics engine</h3>
+<h4 id="31-sprites">3.1 Sprites</h4>
+<ul>
+<li>[x] LoadImage — <code>loadimage</code> (commands_2d.go), plus <code>createimage</code></li>
+<li>[x] DrawImage — <code>drawimage</code> (screen-space, no camera offset)</li>
+<li>[x] DrawImageRect — <code>drawimagerect</code> (commands_tiles.go)</li>
+<li>[x] CreateSprite — <code>createsprite</code></li>
+<li>[x] PositionSprite — <code>positionsprite</code>, <code>movesprite</code>, alias <code>setspriteposition</code></li>
+<li>[x] RotateSprite — <code>rotatesprite</code> (degrees), alias <code>setspriterotation</code></li>
+<li>[x] ScaleSprite — <code>scalesprite</code>, alias <code>setspritescale</code></li>
+<li>[x] SpriteColor — <code>spritecolor</code> (RGB tint)</li>
+<li>[x] SpriteAlpha — <code>spritealpha</code></li>
+<li>[x] SpriteVisible — <code>hidesprite</code> / <code>showsprite</code></li>
+<li>[x] SpriteLayer — <code>spritelayer</code> (sorted by layer in graphics2d.go)</li>
+<li>[x] SpriteOrder — <code>SetSpriteOrder</code> (within a layer)</li>
+<li>[x] SpriteParent — <code>SetSpriteParent</code> (position, rotation, scale), <code>SpriteWorldX/Y</code></li>
+<li>[x] SpriteCollision — <code>spritesoverlap</code>, <code>imagescollide</code> (AABB only, no rotation/pixel-perfect)</li>
+<li>[x] SpriteAnimation — <code>setspritesheet</code>, <code>animatesprite</code>, <code>setspriteframe</code></li>
+<li>[x] SpritePivot — <code>SetSpritePivot</code></li>
+<li>[x] SpriteFlip — <code>flipsprite</code> (X/Y)</li>
+<li>[x] SpriteBlendMode — <code>SetSpriteBlend</code> alpha / add / multiply / screen</li>
+<li>[x] SpriteUV — <code>SetSpriteRect</code> (any source rectangle), sheets via <code>SetSpriteSheet</code></li>
+</ul>
+<h4 id="32-2d-camera">3.2 2D camera</h4>
+<ul>
+<li>[x] CreateCamera2D — <code>CreateCamera2D</code>; camera 0 is the window</li>
+<li>[x] CameraPosition2D — <code>PositionCamera2D</code>, <code>SetCamera2D</code>, <code>MoveCamera2D</code></li>
+<li>[x] CameraZoom2D — <code>CameraZoom2D</code></li>
+<li>[x] CameraRotation2D — <code>CameraRotation2D</code>, <code>TurnCamera2D</code></li>
+<li>[x] CameraFollow (2D) — <code>CameraTarget2D</code> (every frame), <code>CameraFollow2D</code> (one snap)</li>
+<li>[x] CameraBounds — <code>CameraBounds2D</code></li>
+<li>[x] CameraShake (2D) — <code>CameraShake2D</code> (fading)</li>
+<li>[x] CameraSmoothing — <code>CameraSmooth2D</code> (frame-rate independent)</li>
+<li>[x] CameraViewport (2D) — <code>CameraViewport2D</code>, split screen with several cameras</li>
+<li>[x] CameraDeadZone — <code>CameraDeadZone2D</code></li>
+<li>[x] CameraTarget (2D) — <code>CameraTarget2D</code> with offset; <code>MouseWorldX2D</code>, <code>ScreenToWorldX2D</code></li>
+</ul>
+<h4 id="33-tilemaps">3.3 Tilemaps</h4>
+<ul>
+<li>[x] Tilemap creation — <code>createtilemap</code>, <code>settile</code>, <code>gettile</code>, <code>drawtilemap</code></li>
+<li>[x] Tile atlas — atlas image arg to <code>drawtilemap</code>; <code>drawtile</code> for single atlas tiles</li>
+<li>[x] Multiple layers — <code>AddTileLayer</code>, per-layer visibility, opacity, offset, parallax</li>
+<li>[x] Autotiling — <code>SetAutoTile</code>, <code>PaintAutoTile</code> (16-tile, 4-neighbour)</li>
+<li>[x] Terrain painting — <code>PaintAutoTile</code> from script (mouse painting in <code>examples/tilemap2d.mb</code>)</li>
+<li>[x] Collision tiles — <code>settilesolid</code>, <code>spritehittile</code></li>
+<li>[x] Animated tiles — <code>SetTileAnim</code>; Tiled tile animations load</li>
+<li>[x] Tile selection — <code>tileat</code> (world coords to tile id)</li>
+<li>[x] Tile rotation — <code>SetTileFlip</code> diagonal bit (90° steps, as in Tiled)</li>
+<li>[x] Tile flipping — <code>SetTileFlip</code>; Tiled flip bits load</li>
+<li>[x] Tile metadata — <code>SetTileData</code> / <code>TileData</code>; Tiled tile properties load</li>
+<li>[ ] Infinite tilemaps — <strong>Partial:</strong> Tiled infinite (chunked) maps load into a fixed grid; no growing at runtime</li>
+<li>[x] Chunk-based rendering — each camera draws only visible cells, one queued draw per layer</li>
+<li>[x] Tilemap importing (e.g. Tiled) — <code>LoadTiledMap</code> (.tmx/.tmj, objects, properties), <code>LoadTileMap</code> CSV</li>
+<li>[ ] Tilemap editing tools — Missing (script painting only; editor is Milestone C)</li>
+</ul>
+<h4 id="34-2d-lighting">3.4 2D lighting</h4>
+<ul>
+<li>[x] Point lights — <code>CreateLight2D</code>, <code>SetLight2DCone</code> spotlights, <code>ParentLight2D</code></li>
+<li>[x] Directional lights — <code>SetSunLight2D</code> with directional shadows</li>
+<li>[ ] Normal-mapped sprites — Missing</li>
+<li>[x] Shadow casting — hard shadows per light and from the sun</li>
+<li>[x] Ambient lighting — <code>SetAmbient2D</code></li>
+<li>[ ] Light masks — <strong>Partial:</strong> <code>SetSpriteLit</code> 0 opts a sprite out; no per-light layer masks</li>
+<li>[x] Light attenuation — smooth <code>(1-d²)²</code> falloff to <code>SetLight2DRadius</code></li>
+<li>[x] 2D glow — <code>SetSpriteLit</code> 0 with <code>SetSpriteBlend "add"</code></li>
+<li>[x] Day/night lighting — <code>SetAmbient2D</code> + <code>SetSunLight2D</code> (<code>examples/lighting2d.mb</code>)</li>
+<li>[x] Light occluders — <code>AddOccluder2D</code>, <code>SetSpriteOccluder</code>, <code>SetTileOccluders</code></li>
+</ul>
+<h4 id="35-2d-animation">3.5 2D animation</h4>
+<ul>
+<li>[x] Sprite sheet animation — <code>setspritesheet</code> + <code>animatesprite</code> (grid frames, FPS)</li>
+<li>[x] Frame-based animation — <code>animatesprite</code> frame range, <code>setspriteframe</code></li>
+<li>[ ] Animation timelines — Missing</li>
+<li>[ ] Animation blending — Missing</li>
+<li>[ ] Skeletal 2D animation — Missing</li>
+<li>[ ] Bone hierarchy — Missing</li>
+<li>[x] Animation events — <code>SpriteAnimEvent sprite, frame, func$</code> fires when the sprite frame changes to that frame</li>
+<li>[ ] Animation states — Missing (<code>animstate</code> is 3D only)</li>
+<li>[ ] Animation transitions — Missing</li>
+</ul>
+<h4 id="36-2d-particles">3.6 2D particles</h4>
+<ul>
+<li>[x] Emitters — <code>createemitter2d</code>, <code>positionemitter2d</code>, <code>freeemitter2d</code> (commands_fx.go)</li>
+<li>[x] Gravity — <code>particle2dgravity</code></li>
+<li>[x] Velocity — <code>particle2dvelocity</code>, <code>particle2dspeed</code>, <code>particle2dcone</code></li>
+<li>[x] Lifetime — <code>particle2dlife</code>, <code>particle2dduration</code>, <code>particle2dloop</code></li>
+<li>[ ] Colour gradients — <strong>Partial:</strong> <code>particle2dcolor</code> start→end two-stop lerp only</li>
+<li>[ ] Size gradients — <strong>Partial:</strong> <code>particle2dsize</code> start→end two-stop lerp only</li>
+<li>[ ] Rotation — Missing (spin simulated but 2D draw ignores it)</li>
+<li>[x] Burst emission — <code>particle2dburst</code>, <code>emit2d</code></li>
+<li>[ ] Particle collision — Missing in 2D (ground hits are 3D only)</li>
+<li>[x] Texture particles — <code>particle2dsprite</code></li>
+<li>[ ] GPU particles — Missing for 2D (<code>creategpuemitter</code> is 3D only)</li>
+<li>Also: <code>particle2dwind</code>, <code>particle2ddrag</code>, <code>particle2dmax</code>, <code>particle2drate</code>.</li>
+</ul>
+<h4 id="37-2d-physics">3.7 2D physics</h4>
+<ul>
+<li>[x] Rigid bodies — Chipmunk via internal/phys2d: <code>physics2d</code>, <code>body2d</code>, <code>gravity2d</code></li>
+<li>[x] Static bodies — <code>setstatic2d</code>, or dynamic=0 arg on <code>createbox2d</code>/<code>createcircle2d</code></li>
+<li>[x] Dynamic bodies — <code>createbox2d</code>/<code>createcircle2d</code>, <code>setmass2d</code>, <code>applyforce2d</code>, <code>applyimpulse2d</code></li>
+<li>[x] Kinematic bodies — <code>SetKinematic2D</code>, or dynamic=2 on <code>CreateBox2D</code>/<code>CreateCircle2D</code>/<code>CreateCapsule2D</code></li>
+<li>[x] Box colliders — <code>createbox2d</code></li>
+<li>[x] Circle colliders — <code>createcircle2d</code></li>
+<li>[x] Polygon colliders — <code>createpoly2d</code> (alias <code>createpolygon2d</code>)</li>
+<li>[x] Capsule colliders — <code>CreateCapsule2D</code></li>
+<li>[x] Collision layers — <code>SetCollisionLayer2D</code>, <code>SetLayerCollides2D</code></li>
+<li>[x] Collision masks — <code>SetCollisionMask2D</code></li>
+<li>[x] Raycasts — <code>raycast2d</code></li>
+<li>[x] Shape casts — <code>ShapeCast2D</code>/<code>BoxCast2D</code>, <code>CircleCast2D</code>, <code>CastX2D</code>/<code>CastNormalX2D</code>/<code>CastFraction2D</code></li>
+<li>[x] Joints — <code>createpin2d</code>, <code>createspring2d</code>, <code>createslide2d</code>, <code>createjoint2d</code>, <code>freejoint2d</code></li>
+<li>[x] Character controllers — <code>CreateCharacter2D</code>, <code>MoveCharacter2D</code>, <code>JumpCharacter2D</code>, <code>CharacterOnGround2D</code> (coyote time, jump buffer, max slope, one-way platforms via <code>SetOneWay2D</code>)</li>
+<li>[x] Sensors and triggers — <code>SetSensor2D</code>, <code>SensorCount2D</code>, <code>SensorBody2D</code>, <code>SensorEntered2D</code>/<code>SensorExited2D</code></li>
+<li>Also: <code>setccd2d</code> continuous collision, <code>velocity2d</code>/<code>position2d</code> getters.</li>
+</ul>
+<h3 id="4-3d-graphics-engine">4. 3D graphics engine</h3>
+<h4 id="41-primitive-geometry">4.1 Primitive geometry</h4>
+<ul>
+<li>[x] CreateCube — <code>CreateCube</code> / <code>CreateBox</code> (commands.go)</li>
+<li>[x] CreateSphere — <code>CreateSphere [r, segs, parent]</code></li>
+<li>[x] CreateCylinder — <code>CreateCylinder</code> (radius, height, segments, caps)</li>
+<li>[x] CreateCone — <code>CreateCone</code></li>
+<li>[x] CreatePlane — <code>CreatePlane [w, h, parent]</code></li>
+<li>[x] CreateCapsule — <code>CreateCapsule</code></li>
+<li>[x] CreateTorus — <code>CreateTorus major, minor, radial, tubular</code></li>
+<li>[x] CreatePyramid — <code>CreatePyramid</code></li>
+<li>[x] CreateWedge — <code>CreateWedge</code></li>
+<li>[x] CreateDisc — <code>CreateDisk</code></li>
+<li>[ ] CreateGrid — Missing (<code>CreateGrid</code> is the AI path grid; near: <code>CreatePlane</code>)</li>
+<li>[ ] CreateCustomMesh — Missing (no vertex/triangle API; also <code>CreateTube</code>, <code>CreateQuad</code>)</li>
+<li>[ ] Primitive options: subdivisions, dimensions, orientation, material — <strong>Partial:</strong> size, segments, parent args / no orientation or material args</li>
+</ul>
+<h4 id="42-entities">4.2 Entities</h4>
+<ul>
+<li>[x] CreateEntity — <code>CreateEntity</code> (alias of <code>CreatePivot</code>)</li>
+<li>[x] FreeEntity — <code>FreeEntity</code> / <code>DeleteEntity</code></li>
+<li>[x] CopyEntity — <code>CopyEntity</code> / <code>CloneEntity</code></li>
+<li>[x] HideEntity / ShowEntity — <code>HideEntity</code>, <code>ShowEntity</code></li>
+<li>[x] EntityVisible — <code>EntityVisible</code> / <code>GetEntityVisible</code></li>
+<li>[x] EntityParent — <code>EntityParent</code>, <code>GetParent</code></li>
+<li>[x] EntityType — <code>EntityType</code> (Blitz collision type)</li>
+<li>[x] EntityName — <code>NameEntity</code>, <code>EntityName$</code></li>
+<li>[x] EntityID — integer handles; <code>EntityCount</code>, <code>EntityByIndex</code></li>
+<li>[x] EntityDistance — <code>EntityDistance</code></li>
+<li>[ ] EntityInView — Missing (near: <code>CameraProject</code> + bounds check by hand)</li>
+<li>[x] EntityPick — <code>LinePick</code>, <code>CameraPick</code>, <code>RayPick</code>, <code>PickedEntity</code></li>
+<li>[x] EntityCollision — <code>EntityCollided</code>, <code>Collisions</code>, <code>CountCollisions</code></li>
+<li>[ ] EntityBounds — <strong>Partial:</strong> <code>EntityBox</code>/<code>EntityRadius</code> set collision bounds / no mesh AABB getter</li>
+<li>[ ] EntityClass — Missing (primitives tagged internally, no command)</li>
+<li>[ ] EntityTag — Missing (near: <code>NameEntity</code>)</li>
+<li>[ ] EntityEnabled — Missing (near: <code>HideEntity</code>)</li>
+</ul>
+<h4 id="43-transforms">4.3 Transforms</h4>
+<ul>
+<li>[x] PositionEntity — <code>PositionEntity</code> / <code>SetPosition</code></li>
+<li>[x] RotateEntity — <code>RotateEntity</code> / <code>SetRotation</code></li>
+<li>[x] ScaleEntity — <code>ScaleEntity</code> / <code>SetScale</code></li>
+<li>[x] MoveEntity — <code>MoveEntity</code></li>
+<li>[x] TurnEntity — <code>TurnEntity</code></li>
+<li>[x] TranslateEntity — <code>TranslateEntity</code></li>
+<li>[x] PointEntity — <code>PointEntity</code> / <code>LookAt</code></li>
+<li>[ ] AlignToVector — Missing (near: <code>VectorYaw</code>/<code>VectorPitch</code> + <code>RotateEntity</code>)</li>
+<li>[x] GetEntityPosition — <code>EntityX/Y/Z</code> / <code>GetPositionX..Z</code></li>
+<li>[x] GetEntityRotation — <code>EntityPitch/Yaw/Roll</code></li>
+<li>[x] GetEntityScale — <code>EntityScaleX/Y/Z</code></li>
+<li>[ ] GetEntityMatrix — Missing</li>
+<li>[x] EntityWorldPosition — <code>EntityX(e, 1)</code> global flag; <code>EntityWorldX/Z</code> for shifted origin</li>
+<li>[x] EntityLocalPosition — <code>EntityX(e)</code> (local by default)</li>
+<li>[x] Local and world transforms — <code>TFormPoint</code>, <code>TFormVector</code>, <code>LocalToWorldX</code>, <code>WorldToLocalX</code></li>
+<li>[x] Parent-child transforms — <code>EntityParent</code>, G3N scene graph</li>
+<li>[ ] Quaternion rotation — <strong>Partial:</strong> used internally (anim nlerp) / no quaternion commands</li>
+<li>[x] Euler rotation — <code>RotateEntity</code> pitch/yaw/roll</li>
+<li>[x] Transform interpolation — <code>TweenPosition</code>, <code>TweenRotation</code>, <code>MathSmoothDamp</code></li>
+<li>[ ] Transform constraints — Missing (near: <code>AttachToBone</code>, <code>FollowPath</code>)</li>
+<li>[x] Pivot manipulation — <code>CreatePivot</code> + parenting</li>
+</ul>
+<h4 id="44-cameras">4.4 Cameras</h4>
+<ul>
+<li>[x] CreateCamera — <code>CreateCamera</code>, <code>CreateCameraOrtho</code>, <code>CreateFreeCamera</code></li>
+<li>[x] CameraPosition / CameraRotation — <code>SetCameraPosition</code>, <code>SetCameraRotation</code></li>
+<li>[x] CameraZoom — <code>CameraZoom</code> / <code>SetCameraFOV</code></li>
+<li>[x] CameraRange — <code>CameraRange</code> / <code>SetCameraRange</code></li>
+<li>[x] CameraFog — <code>CameraFogMode</code>, <code>CameraFogRange</code>, <code>CameraFogColor</code>, <code>CameraFogDensity</code></li>
+<li>[x] CameraViewport — <code>CameraViewport</code> (commands_classic.go)</li>
+<li>[x] CameraBackground / CameraClear — <code>CameraClsColor</code> / <code>SetCameraClsColor</code></li>
+<li>[x] CameraProjection — <code>CameraProjMode</code> / <code>SetCameraProjMode</code></li>
+<li>[x] CameraPick — <code>CameraPick</code></li>
+<li>[x] CameraFollow — <code>CameraFollow</code> / <code>SetCameraFollow</code></li>
+<li>[x] CameraShake — <code>CameraShake</code>, <code>AddCameraShake</code>, <code>ScreenShake</code></li>
+<li>[x] CameraTarget — <code>CameraLookAt</code> / <code>PointEntity</code></li>
+<li>[x] Perspective cameras — <code>CreateCamera</code></li>
+<li>[x] Orthographic cameras — <code>CreateCameraOrtho</code>, <code>CameraProjMode</code></li>
+<li>[x] First-person cameras — <code>CreateFPSController</code>, <code>MouseLook</code>, <code>CreateFreeCamera</code></li>
+<li>[x] Third-person cameras — <code>CreateTPSController</code>, <code>CameraSpringArm</code>, <code>CameraOrbit</code></li>
+<li>[ ] Cinematic cameras — <strong>Partial:</strong> <code>FollowPath</code>, <code>Tween*</code>, <code>CameraSmoothLook</code> / no shot sequencer</li>
+<li>[x] Multiple viewports / split-screen — <code>CameraViewport</code> per camera (renderSceneCams in postfx.go)</li>
+<li>[ ] Render-to-texture cameras — Missing (near: <code>SetWindowCamera</code> into extra windows)</li>
+<li>[ ] Camera stacking — Missing</li>
+<li>Also: <code>CameraProject</code>/<code>CameraUnproject</code>, <code>CameraRTS</code>, <code>UpdateFreeLook</code>.</li>
+</ul>
+<h4 id="45-lighting">4.5 Lighting</h4>
+<ul>
+<li>[x] CreateLight / LightType — <code>CreateLight kind</code>, <code>GetLightType</code></li>
+<li>[x] LightColor — <code>LightColor</code> / <code>SetLightColor</code>, <code>SetLightKelvin</code></li>
+<li>[x] LightRange — <code>LightRange</code> / <code>SetLightRange</code>, <code>SetLightAttenuation</code></li>
+<li>[x] LightConeAngles — <code>SetLightCone</code></li>
+<li>[x] LightShadows — <code>SetLightShadow</code>, <code>EntityCastShadow</code>, <code>EntityReceiveShadow</code></li>
+<li>[x] AmbientLight — <code>AmbientLight</code> / <code>SetAmbientLight</code>, <code>CreateAmbientLight</code></li>
+<li>[x] EnvironmentLight — <code>SetLightEnvironment</code>, <code>SetIBL</code>, <code>OutdoorLighting</code></li>
+<li>[x] Directional / point / spot lights — <code>CreateDirectionalLight</code>, <code>CreatePointLight</code>, <code>CreateSpotLight</code></li>
+<li>[x] LightCookie — <code>SetLightCookie</code> / <code>SetSpotlightCookie</code></li>
+<li>[ ] LightPriority — Missing</li>
+<li>[x] Area lights — <code>CreateAreaLight</code>, <code>SetAreaLightSize</code> (max 4, no shadows)</li>
+<li>[x] Forward lighting — G3N forward renderer</li>
+<li>[ ] Clustered lighting — Missing</li>
+<li>[x] Shadow maps — <code>EnableShadows</code>, PCF/PCSS/EVSM/MSM filters</li>
+<li>[x] Cascaded shadow maps — <code>ShadowCascades</code> (shadow_csm.go)</li>
+<li>[ ] Baked lighting / lightmaps — <strong>Partial:</strong> <code>SetLightmap</code>, <code>SetTerrainLightmap</code> apply lightmaps / no baker</li>
+<li>[x] Light probes — <code>CreateLightProbe</code>, <code>SetProbeGrid</code>, <code>SampleProbe</code></li>
+<li>[x] Reflection probes — nearest light probe captures cubemap for PBR (envcube.go)</li>
+<li>[x] Image-based lighting — <code>SetIBL</code>, <code>SetEnvMap</code>, prefiltered sky cubemap</li>
+<li>[x] Ambient occlusion — <code>EnableSSAO</code> (GTAO-style), <code>SetAOMap</code></li>
+<li>Also: contact/screen-space shadows (<code>EnableContactShadows</code>), shadow cache/atlas, <code>CreateThreePoint</code> rigs.</li>
+</ul>
+<h4 id="46-materials">4.6 Materials</h4>
+<ul>
+<li>[ ] CreateMaterial / LoadMaterial — <strong>Partial:</strong> <code>CreatePBRMaterial</code> + <code>SetMaterial</code> / no material file loader</li>
+<li>[x] EntityMaterial — <code>EntityMaterial</code> / <code>SetMaterial</code></li>
+<li>[x] MaterialColor — <code>EntityColor</code> / <code>SetMaterialColor</code>, <code>SetAlbedo</code></li>
+<li>[x] MaterialMetallic / MaterialRoughness — <code>SetMetallic</code>, <code>SetRoughness</code>, <code>SetMetallicRoughnessMap</code></li>
+<li>[x] MaterialSpecular — <code>EntitySpecular</code>, <code>EntityShininess</code>, <code>SetSpecularMap</code></li>
+<li>[x] MaterialEmission — <code>SetEmissive</code>, <code>EntityEmissive</code>, <code>SetEmissiveMap</code></li>
+<li>[x] MaterialTransparency — <code>EntityAlpha</code> / <code>SetMaterialAlpha</code></li>
+<li>[x] MaterialTexture — <code>EntityTexture</code>, <code>SetAlbedoMap</code></li>
+<li>[x] MaterialNormalMap — <code>SetNormalMap</code>, <code>EntityNormalMap</code></li>
+<li>[ ] MaterialUVScale / MaterialUVOffset — <strong>Partial:</strong> <code>ScaleTexture</code> repeat / no UV offset</li>
+<li>[x] MaterialDoubleSided — <code>EntityFX e, 16</code></li>
+<li>[ ] MaterialWireframe — <strong>Partial:</strong> <code>Wireframe</code> / <code>SetWireframe</code> is global only</li>
+<li>[x] MaterialShader — <code>EntityShader</code> / <code>SetShader</code></li>
+<li>[x] PBR — <code>mbphysical</code> (pbr_shaders.go), <code>SetMaterialPBR</code></li>
+<li>[x] Unlit — <code>SetUnlit</code>, <code>SetMaterialShading "unlit"</code>, <code>EntityFX 1</code></li>
+<li>[x] Toon — <code>SetToon e, bands, rim, spec</code></li>
+<li>[x] Transparent — <code>EntityAlpha</code></li>
+<li>[x] Cutout — <code>EntityCutout</code></li>
+<li>[ ] Vertex-coloured — <strong>Partial:</strong> shaders honor <code>MeshVertexColor</code> (merged levels) / <code>EntityFX 2</code> ignored</li>
+<li>[ ] Retro materials — Missing</li>
+<li>[x] Custom shader materials — <code>CreateShader</code>/<code>LoadShader</code> + <code>EntityShader</code></li>
+<li>[ ] Material instances — <strong>Partial:</strong> <code>SetMaterial</code> shares one material / no per-instance overrides</li>
+</ul>
+<h4 id="47-meshes">4.7 Meshes</h4>
+<ul>
+<li>[x] Static meshes — <code>LoadMesh</code> (glTF/GLB/OBJ/DAE/FBX)</li>
+<li>[x] Dynamic meshes — <code>VertexCoords</code>, <code>UpdateMesh</code>, <code>UpdateNormals</code> on any mesh (<code>docs/MESHES.md</code>)</li>
+<li>[x] Procedural meshes — <code>CreateMesh</code>, <code>AddVertex</code>, <code>AddTriangle</code>, plus parametric primitives and <code>CreateTerrain</code></li>
+<li>[x] Vertex colours — <code>VertexColor</code>; loaded and merged vertex colours render (Phong; PBR ignores them)</li>
+<li>[x] Normals — generated by primitives, loaded from glTF</li>
+<li>[ ] Tangents — <strong>Partial:</strong> derivative tangents in shader / no tangent attributes</li>
+<li>[x] UV coordinates — primitives and loaders carry UVs; <code>ScaleTexture</code></li>
+<li>[ ] Multiple UV channels — <strong>Partial:</strong> <code>VertexTexCoords m, i, u, v, 1</code> stores a second set for custom shaders; built-in materials sample the first</li>
+<li>[ ] Multiple material sections — <strong>Partial:</strong> multi-primitive glTF loads / no per-section material command</li>
+<li>[x] Mesh instancing — <code>CreateInstancedMesh</code>, <code>EnableGPUInstances</code>, <code>SetInstanceTransform</code></li>
+<li>[x] Mesh merging — <code>BatchInstances</code> (CPU merge), level merge (level.go)</li>
+<li>[ ] Mesh LOD — <strong>Partial:</strong> automatic for shared meshes of 256+ triangles (batch_lod.go), <code>SimplifyMesh</code>, terrain LOD, tree impostors / a single mesh with no copies and child meshes of loaded models keep full detail</li>
+<li>[x] Mesh optimization — <code>OptimizeMesh</code>, <code>SimplifyMesh</code> (meshopt.go)</li>
+<li>[x] Mesh collision generation — <code>CreateBodyMesh</code>, <code>CreateBodyConvex</code></li>
+<li>[x] Mesh import and export — <code>LoadMesh</code>; <code>ExportGLTF</code>, <code>ExportMesh</code></li>
+</ul>
+<h4 id="48-3d-animation-commands">4.8 3D animation commands</h4>
+<ul>
+<li>[x] LoadAnimMesh — <code>LoadAnimMesh</code> (glTF)</li>
+<li>[x] Animate — <code>Animate e, mode, speed</code></li>
+<li>[x] SetAnimTime — <code>SetAnimTime</code> / <code>SetAnimationTime</code></li>
+<li>[x] SetAnimSpeed — <code>SetAnimationSpeed</code> (alias of <code>Animate</code>), <code>SetBlendTreeSpeed</code></li>
+<li>[x] ExtractAnimSeq — <code>ExtractAnimSeq</code></li>
+<li>[x] AnimateBlend — <code>SetAnimBlend</code> / <code>BlendAnimation</code></li>
+<li>[x] AnimationLength — <code>AnimLength</code> / <code>GetAnimationLength</code></li>
+<li>[x] AnimationPlaying — <code>AnimPlaying</code></li>
+<li>[ ] AnimationFinished — <strong>Partial:</strong> <code>AnimPlaying</code> returns 0 when stopped / no finished event</li>
+<li>[x] AnimationTransition — <code>CrossfadeAnim</code>, <code>CrossfadeProgress</code></li>
+</ul>
+<h3 id="5-physics-jolt">5. Physics (Jolt)</h3>
+<h4 id="51-3d-physics">5.1 3D physics</h4>
+<ul>
+<li>[x] Rigid body simulation — Jolt via internal/jolt + internal/phys3d; <code>CreateBody</code></li>
+<li>[x] Static / dynamic / kinematic bodies — <code>SetMotionType</code>, <code>MOTION_STATIC/KINEMATIC/DYNAMIC</code></li>
+<li>[x] Box, sphere, capsule, cylinder colliders — <code>CreateBodyBox/Sphere/Capsule/Cylinder</code></li>
+<li>[x] Convex hull colliders — <code>CreateBodyConvex</code> / <code>CreateConvexHull</code></li>
+<li>[x] Triangle mesh colliders — <code>CreateBodyMesh</code></li>
+<li>[x] Compound colliders — <code>CreateBodyCompound</code></li>
+<li>[x] Heightfield collision — <code>CreateBodyHeightfield</code></li>
+<li>[x] Collision layers / masks / groups — <code>SetCollisionLayer</code>, <code>SetLayerCollides</code></li>
+<li>[ ] Collision callbacks — <strong>Partial:</strong> polled <code>EntityCollided</code>/<code>CountCollisions</code> / no callback hooks</li>
+<li>[x] Collision filtering — <code>SetLayerCollides</code>, <code>DisableBodyCollision</code></li>
+<li>[x] Raycasting — <code>Raycast</code>, <code>RaycastAll</code>, <code>GetRayNormalX</code>, Jolt <code>CastRay</code></li>
+<li>[ ] Sphere casting — Missing (near: <code>OverlapSphere</code> overlap, <code>SetCCD</code> LinearCast)</li>
+<li>[x] Box casting — <code>ShapeCast hx,hy,hz, origin, dir</code> (Jolt CastShape box)</li>
+<li>[ ] Capsule casting — Missing</li>
+<li>[x] Contact events — <code>Collisions</code>, <code>EntityCollided</code>, contact_listener.cpp</li>
+<li>[x] Trigger volumes — <code>CreateTrigger</code>/<code>CreateSensor</code>, <code>CheckTrigger</code>, <code>TriggerOverlaps</code></li>
+<li>[x] Sleeping bodies — <code>SleepBody</code>/<code>BodySleep</code>, <code>WakeBody</code>, <code>ActivateBody</code></li>
+<li>[x] Continuous collision detection — <code>SetCCD</code> / <code>SetBodyCCD</code> (LinearCast)</li>
+<li>[x] Fixed joints — <code>CreateFixedJoint</code></li>
+<li>[x] Hinge joints — <code>CreateHingeJoint</code>, <code>SetHingeLimits</code>, <code>SetHingeMotor</code></li>
+<li>[x] Slider joints — <code>CreateSliderJoint</code></li>
+<li>[x] Distance constraints — <code>CreateSpringJoint</code> (Jolt DistanceConstraint, min/max)</li>
+<li>[x] Spring constraints — <code>CreateSpringJoint</code> frequency/damping</li>
+<li>[ ] Six-degree-of-freedom constraints — <strong>Partial:</strong> Jolt SixDOF used by <code>Grab</code> only / no joint command</li>
+<li>Also: <code>CreateConeJoint</code>, <code>CreateSwingTwistJoint</code>, Jolt cloth, ropes, <code>ApplyBuoyancy</code>, <code>Explode</code>.</li>
+</ul>
+<h4 id="52-character-controllers">5.2 Character controllers</h4>
+<ul>
+<li>[x] First-person controller — <code>CreateFPSController</code>, <code>UpdateFPS</code></li>
+<li>[x] Third-person controller — <code>CreateTPSController</code>, <code>UpdateTPS</code></li>
+<li>[x] Platformer controller — <code>CreatePlatformerController</code> (multi-jump, coyote time)</li>
+<li>[x] Flying controller — <code>CreateDroneController</code>, <code>CreateSpaceshipController</code>, <code>CreateFreeCamera</code></li>
+<li>[x] Vehicle controller — <code>CreateCarController</code>, <code>UpdateCar</code></li>
+<li>[x] Slope handling — <code>CreateCharacterController</code> maxSlopeDeg, steep ground state</li>
+<li>[x] Step climbing — CharacterVirtual <code>ExtendedUpdate</code> walk-stairs each step</li>
+<li>[x] Ground detection — <code>CharacterOnGround</code>, <code>GetCharacterGroundState</code>, <code>GetCharacterGroundNormal</code></li>
+<li>[ ] Air control — <strong>Partial:</strong> <code>MoveCharacter</code> works airborne / no air-control tuning</li>
+<li>[x] Jumping — <code>UpdateFPS</code>/<code>UpdatePlatformer</code> jump args</li>
+<li>[x] Crouching — <code>UpdateFPS</code> isCrouch, <code>SetCharacterShape</code></li>
+<li>[x] Moving platforms — CharacterVirtual <code>GetGroundVelocity</code> applied (phys3d/jolt_native.go)</li>
+<li>[x] Character collision events — <code>GetCharacterContact</code></li>
+<li>Also: top-down controller (<code>CreateTopDownController</code>).</li>
+</ul>
+<h4 id="53-vehicles">5.3 Vehicles</h4>
+<ul>
+<li>[x] Chassis — <code>CreateCarController</code> dynamic box + Jolt VehicleConstraint</li>
+<li>[x] Wheel simulation — Jolt WheeledVehicleController (vehicle.cpp)</li>
+<li>[ ] Suspension — <strong>Partial:</strong> Jolt suspension with preset lengths / not script-tunable</li>
+<li>[x] Steering — <code>UpdateCar e, steer, throttle, brake</code></li>
+<li>[x] Braking — <code>UpdateCar</code> brake, handbrake torque presets</li>
+<li>[ ] Engine torque — <strong>Partial:</strong> fixed preset <code>mMaxTorque</code> / not script-tunable</li>
+<li>[ ] Gearboxes — <strong>Partial:</strong> Jolt default transmission / no gear commands</li>
+<li>[ ] Differential — <strong>Partial:</strong> preset differentials in vehicle.cpp / not configurable</li>
+<li>[ ] Tire friction — <strong>Partial:</strong> preset wheel friction / no per-wheel command</li>
+<li>[x] Vehicle constraints — Jolt VehicleConstraint (car, motorcycle, tank)</li>
+<li>Also: plane, jet, heli, boat, sub, hovercraft, mech controllers (force-based).</li>
+</ul>
+<h4 id="54-physics-debugging">5.4 Physics debugging</h4>
+<ul>
+<li>[x] Show collision shapes — <code>EnablePhysicsDebug</code>, <code>DebugDraw "physics"</code> (box, sphere, capsule, cylinder, mesh wireframe)</li>
+<li>[x] Show contact points — <code>DebugDraw "contacts"</code></li>
+<li>[x] Show collision normals — <code>DebugDraw "contacts"</code> (contact normals), <code>DebugDraw "rays"</code> (hit normals)</li>
+<li>[x] Show body velocity — <code>DebugDraw "velocity"</code></li>
+<li>[x] Show sleeping bodies — <code>DebugDraw "physics"</code> (blue when asleep)</li>
+<li>[x] Show raycasts — <code>DebugDraw "rays"</code>, <code>DebugRayTime</code></li>
+<li>[x] Show joints — <code>DebugDraw "joints"</code></li>
+<li>[ ] Physics performance statistics — Missing (only general <code>StatsFPS</code>/<code>StatsDraws</code>)</li>
+</ul>
+<h4 id="55-2d-physics">5.5 2D physics</h4>
+<ul>
+<li>[x] Dedicated 2D physics library (not Jolt) — Chipmunk (<code>Physics2D</code>, <code>CreateBox2D</code>, <code>CreatePin2D</code>, <code>Raycast2D</code>)</li>
+</ul>
+<h3 id="6-terrain-and-world-building">6. Terrain and world building</h3>
+<h4 id="61-terrain">6.1 Terrain</h4>
+<ul>
+<li>[x] CreateTerrain — <code>CreateTerrain</code>, <code>CreateProcTerrain</code>, <code>CreateTerrainGL</code>, <code>CreateTerrainFromHeightmap</code> (terrain.go)</li>
+<li>[x] LoadTerrain — <code>LoadHeightmap(file$ [, w, d, hscale])</code> returns a terrain handle</li>
+<li>[ ] SaveTerrain — <strong>Partial:</strong> <code>SaveHeightmap</code> writes generator maps to PNG; sculpted terrain edits can't be saved</li>
+<li>[x] TerrainHeight — <code>TerrainHeight</code>, <code>TerrainHeightWorld</code>, <code>TerrainGridHeight</code></li>
+<li>[ ] TerrainSize — <strong>Partial:</strong> size set by create args; <code>HeightmapWidth/Height</code>, <code>TerrainCellSize</code>; no terrain size getter</li>
+<li>[ ] TerrainScale — <strong>Partial:</strong> w/d/hscale only as <code>CreateTerrain</code>/<code>LoadHeightmap</code> args; no setter</li>
+<li>[x] TerrainDetail — <code>SetTerrainDetail</code> (screen-space triangle target on CPU grid)</li>
+<li>[x] TerrainTexture — <code>SetTerrainTexture</code>, <code>SetTerrainLightmap</code></li>
+<li>[x] TerrainLayer — <code>SetTerrainSplat</code> (sand/grass/rock/snow layers), <code>SetTerrainBlendMap</code></li>
+<li>[x] TerrainSculpt — <code>SculptTerrain</code> (terrain_sculpt.go)</li>
+<li>[x] TerrainSmooth — <code>SmoothTerrain</code></li>
+<li>[x] TerrainFlatten — <code>FlattenTerrain</code></li>
+<li>[x] TerrainRaise / TerrainLower — <code>SculptTerrain</code> with positive/negative amount; <code>SetTerrainHeight</code> per node</li>
+<li>[x] TerrainPaint — <code>PaintTerrain(t, x, z, radius, layer)</code>, <code>SetTerrainPaintArea</code></li>
+<li>[x] TerrainMaterial — <code>ApplyTerrainSplat</code>, <code>SetTerrainSplat</code> (<code>mbterrain</code> height/slope splat)</li>
+<li>[x] TerrainCollision — near-chunk collision + <code>CreateBodyHeightfield</code>, rebuilt after brushes</li>
+<li>Also: <code>PickTerrain</code> mouse ray, <code>ResetTerrainEdits</code>, <code>TerrainSlope</code>, <code>BakeTerrainNav</code>, <code>SetTerrainEdge</code>.</li>
+</ul>
+<h4 id="62-terrain-editing">6.2 Terrain editing</h4>
+<ul>
+<li>[x] Sculpting brushes — <code>SculptTerrain</code>/<code>FlattenTerrain</code>/<code>SmoothTerrain</code> with radius + falloff; demo <code>examples/terrain_sculpt.mb</code></li>
+<li>[x] Flatten brush — <code>FlattenTerrain(t, x, z, radius, height [, strength, falloff])</code></li>
+<li>[x] Smooth brush — <code>SmoothTerrain</code></li>
+<li>[x] Raise/lower brush — <code>SculptTerrain</code> ± amount</li>
+<li>[ ] Erosion brush — <strong>Partial:</strong> whole-map <code>ErodeHeightmap</code>/<code>HydraulicErodeHeightmap</code>; no local erosion brush</li>
+<li>[x] Texture painting — <code>PaintTerrain</code> (glTexSubImage2D partial upload)</li>
+<li>[x] Multi-layer materials — 4-layer splat + height blend (<code>SetTerrainSplat</code>, <code>SetTerrainBlendMap</code>)</li>
+<li>[x] Heightmap import — <code>LoadHeightmap</code>, <code>ImportHeightmap</code>, <code>LoadHeightmapData</code>, <code>CreateTerrainFromGeoDEM</code></li>
+<li>[ ] Heightmap export — <strong>Partial:</strong> <code>SaveHeightmap</code> (PNG) for generator handles only, not edited terrains</li>
+<li>[x] Terrain chunking — chunked meshes, <code>TerrainChunkCount</code></li>
+<li>[x] Terrain LOD — <code>SetTerrainLOD</code> (step 2/4 bands, <code>SetWorldMorph</code> geomorph)</li>
+<li>[x] Terrain streaming — <code>SetTerrainStreamRadius</code>, <code>SetStreamFollow</code>, horizon ring + vista</li>
+<li>[ ] Terrain holes — Missing</li>
+</ul>
+<h4 id="63-vegetation">6.3 Vegetation</h4>
+<ul>
+<li>[ ] Grass painting — <strong>Partial:</strong> rule-based <code>TerrainFoliage</code>; no paint brush</li>
+<li>[ ] Tree painting — <strong>Partial:</strong> rule-based <code>TerrainTrees</code>; no paint brush</li>
+<li>[x] Foliage scattering — <code>TerrainScatter(t, mesh, kind$, density)</code>, <code>TerrainProps</code></li>
+<li>[x] Procedural vegetation — <code>TerrainTrees</code>/<code>TerrainFoliage</code> slope/snow/shore rules, noise-driven stands</li>
+<li>[x] Density controls — density arg on <code>TerrainFoliage</code>/<code>TerrainTrees</code>/<code>TerrainScatter</code>; tier scatter scale</li>
+<li>[x] Random rotation — random yaw per planted copy (terrain_scatter.go)</li>
+<li>[x] Random scaling — 0.85–1.15 scale per copy (terrain_scatter.go)</li>
+<li>[ ] Wind animation — <strong>Partial:</strong> <code>SetWindSway</code> CPU sway per entity; no foliage wind shader</li>
+<li>[x] Distance culling — quality-tier tree reach, far grass thinning, frustum-culled batches</li>
+<li>[x] Instanced foliage — scatter planted via instance batches (<code>plantInstances</code>)</li>
+</ul>
+<h4 id="64-procedural-worlds">6.4 Procedural worlds</h4>
+<ul>
+<li>[x] Random terrain generation — <code>GenerateHeightmap</code>, <code>GenerateHeightmapPreset</code> (island, alpine, archipelago…)</li>
+<li>[x] Perlin noise — Perlin-style gradient noise + <code>NoiseFBM</code> (noise.go)</li>
+<li>[ ] Simplex noise — Missing (Perlin/value noise only)</li>
+<li>[ ] Voronoi — Missing</li>
+<li>[x] Heightmap generation — <code>GenerateHeightmap</code> (fbm/ridged/diamond-square), <code>FilterHeightmap</code></li>
+<li>[ ] Procedural caves — Missing (heightfield only)</li>
+<li>[ ] Procedural roads — Missing (<code>FlattenTerrain</code> could grade by hand)</li>
+<li>[x] Procedural vegetation — <code>TerrainTrees</code>/<code>TerrainFoliage</code>/<code>TerrainProps</code></li>
+<li>[ ] Biomes — <strong>Partial:</strong> height/slope splat bands (sand/grass/rock/snow); no biome maps</li>
+<li>[x] Seed-based generation — seed arg to <code>GenerateHeightmap</code>/<code>GenerateHeightmapPreset</code></li>
+<li>[x] World streaming — <code>CreateWorldStream</code>, <code>LoadChunk</code>/<code>UnloadChunk</code>, <code>SetWorldBubble</code>, floating origin</li>
+</ul>
+<h3 id="7-water-and-environment">7. Water and environment</h3>
+<h4 id="water">Water</h4>
+<ul>
+<li>[x] CreateWater — <code>CreateWater</code></li>
+<li>[x] Water plane — <code>SetWaterLevel</code>, camera-centred LOD grid (<code>SetWaterFollow</code>)</li>
+<li>[x] Water material — <code>WaterMaterial</code> + <code>mbwater</code>; <code>SetWaterStyle</code>, <code>SetWaterColor</code></li>
+<li>[x] Waves — Gerstner <code>SetWaterWaves</code>/<code>SetWaterWave</code>, FFT tile (water_fft.go)</li>
+<li>[x] Reflection — <code>EnableWaterReflection</code>, <code>SetWaterReflection</code>, <code>EnableWaterSSR</code></li>
+<li>[x] Refraction — <code>EnableWaterRefraction</code>, <code>SetWaterRefraction</code></li>
+<li>[ ] Transparency — <strong>Partial:</strong> opaque surface; refraction shows bottom only in shallows (&lt;0.5 m)</li>
+<li>[x] Depth — refraction depth tint, shallow sand, surf line (water_shaders.go)</li>
+<li>[x] Flow — <code>SetWaterFlow</code>, <code>SetWaterCurrent</code>, <code>SetWaterSpeed</code> (DuDv scroll)</li>
+<li>[x] Foam — height foam on Gerstner crests + shore surf (water shader)</li>
+<li>[x] Underwater rendering — <code>SetUnderwaterFog</code>, <code>SetWaterCaustics</code></li>
+<li>[x] Shoreline effects — surf line, shore wetness on <code>mbterrain</code></li>
+<li>[ ] Water collision — <strong>Partial:</strong> <code>WaterHeight</code> queries + buoy enter detection; no water volume/swim API</li>
+<li>[x] Buoyancy — <code>CreateBuoy</code>, <code>ApplyBuoyancy</code>, <code>SetBuoyancyFactor</code></li>
+<li>[x] Simple fluid interaction — <code>BodyWake</code>/<code>WakeBody</code> wake impulses, rain splash wakes</li>
+<li>Also: <code>CreateWaterSki</code> controller, <code>SetWaterWind</code>, water ambient sound.</li>
+</ul>
+<h4 id="environment">Environment</h4>
+<ul>
+<li>[x] Skyboxes — <code>CreateSkybox</code>, <code>LoadSkybox</code>, <code>SetSkybox</code></li>
+<li>[x] Procedural sky — <code>SetSky</code>, <code>CreateAtmosphere</code>, <code>SetAtmosphereRayleigh/Mie/Turbidity</code></li>
+<li>[x] Sky gradients — <code>SetSkyGradient</code>, <code>SetSkyColor</code>, <code>SetSkyPreset</code></li>
+<li>[x] Sun and moon — <code>SetSunDirection</code>; moon disc + stars in skybox.go at night</li>
+<li>[ ] Day/night cycle — <strong>Partial:</strong> <code>SetTimeOfDay</code>/<code>SetHours</code> drives sun/sky; no automatic clock</li>
+<li>[x] Atmospheric fog — <code>EnableFog</code>, <code>SetFog</code>, <code>CameraFogMode/Range/Density</code></li>
+<li>[x] Height fog — <code>EnableHeightFog</code>, <code>SetFogHeight</code></li>
+<li>[ ] Volumetric fog — Missing (height fog only; no froxels)</li>
+<li>[x] Weather systems — <code>SetWeather("clear|rain|snow|fog|storm")</code>, <code>SetWeatherTransition</code>, wetness</li>
+<li>[x] Rain — <code>SetWeather("rain")</code>, <code>SetCameraRain</code>, splash rings</li>
+<li>[x] Snow — <code>SetWeather("snow")</code>, <code>SetTerrainSnow</code></li>
+<li>[x] Wind — <code>SetWind</code>, <code>SetWeatherWind</code>, <code>SetWindSway</code></li>
+<li>[x] Clouds — <code>SetClouds</code>, <code>CreateVolumetricClouds</code> (2D noise sheet, not true volumetric)</li>
+<li>[x] Lightning — <code>StrikeLightning</code>/<code>LightningStrike</code> with delayed thunder</li>
+<li>[x] Environmental particles — weather rain/snow emitters, <code>EmitterWeatherWind</code></li>
+<li>[ ] <code>CreateSky</code> / <code>CreateWeather</code> / <code>WeatherType</code> handle-style API — <strong>Partial:</strong> global <code>SetSky</code>/<code>SetWeather</code>/<code>GetWeather</code>; no weather handles</li>
+</ul>
+<h3 id="8-particles-and-visual-effects">8. Particles and visual effects</h3>
+<h4 id="commands">Commands</h4>
+<ul>
+<li>[x] CreateEmitter — <code>CreateEmitter</code>, <code>CreateGPUEmitter</code>, <code>CreateEmitter2D</code></li>
+<li>[x] EmitParticles — <code>Emit</code>, <code>EmitterBurst</code></li>
+<li>[x] ParticleLifetime — <code>EmitterLife(e, min, max)</code></li>
+<li>[x] ParticleVelocity — <code>EmitterVelocity</code>, <code>EmitterSpeed</code>, <code>EmitterCone</code></li>
+<li>[x] ParticleGravity — <code>EmitterGravity</code></li>
+<li>[x] ParticleSize — <code>EmitterSize</code>, <code>EmitterSizeVar</code></li>
+<li>[x] ParticleColor — <code>EmitterColor</code> (start/end RGBA)</li>
+<li>[x] ParticleAlpha — <code>EmitterColor</code> alpha start/end, <code>EmitterBlend</code></li>
+<li>[ ] ParticleRotation — <strong>Partial:</strong> random spin on flake/cube looks; no rotation setter</li>
+<li>[x] ParticleTexture — <code>EmitterParticle(e, tex)</code></li>
+<li>[x] ParticleBurst — <code>EmitterBurst</code></li>
+<li>[x] ParticleRate — <code>EmitterRate</code></li>
+<li>[ ] ParticleCollision — <strong>Partial:</strong> <code>EmitterGround</code> plane plus <code>EmitterCollide</code> (up to 4 mesh AABBs on the GPU path); no per-triangle collision</li>
+<li>[ ] ParticleAttractor — Missing</li>
+<li>[x] ParticleForce — <code>EmitterWind</code>, <code>EmitterTurbulence</code> (curl noise), <code>EmitterDrag</code></li>
+<li>[x] ParticleTrail — <code>CreateTrail ent, points</code> keeps the last positions and draws them</li>
+<li>[ ] ParticleRibbon — Missing</li>
+<li>[ ] ParticleSubEmitter — Missing (<code>ParentEmitter</code> only attaches to entity)</li>
+<li>Also: <code>GPUParticleMs</code> timer query, <code>EmitterShape</code> box/sphere/disc, <code>EmitterCount</code>.</li>
+</ul>
+<h4 id="built-in-effects">Built-in effects</h4>
+<ul>
+<li>[x] Fire — <code>EmitterPreset e, "fire"</code></li>
+<li>[x] Smoke — <code>EmitterPreset e, "smoke"</code></li>
+<li>[x] Sparks — <code>EmitterPreset e, "sparks"</code></li>
+<li>[ ] Explosion — <strong>Partial:</strong> <code>EmitterPreset e, "explosion"</code> visual; <code>Explode</code> is still a physics impulse</li>
+<li>[x] Dust — <code>EmitterPreset e, "dust"</code></li>
+<li>[x] Rain — <code>SetWeather("rain")</code> streak particles</li>
+<li>[x] Snow — <code>SetWeather("snow")</code> flake particles</li>
+<li>[x] Water splashes — <code>EmitterPreset e, "splash"</code> (weather rings stay separate)</li>
+<li>[x] Magic — <code>EmitterPreset e, "magic"</code></li>
+<li>[x] Trails — <code>CreateTrail</code> polyline of recent positions (<code>"streak"</code> still stretches one particle)</li>
+<li>[x] Energy beams — <code>CreateBeam(src, dst, width)</code> (ez_helpers.go)</li>
+<li>[x] Debris — <code>EmitterPreset e, "debris"</code></li>
+<li>[ ] Volumetric particles — Missing</li>
+<li>[x] CPU particle system — <code>CreateEmitter</code> (particles.go)</li>
+<li>[x] GPU particle system — <code>CreateGPUEmitter</code> transform feedback (particles_gpu.go)</li>
+</ul>
+<h3 id="9-animation-and-skeletal-systems">9. Animation and skeletal systems</h3>
+<ul>
+<li>[x] Skeletal animation — <code>LoadAnimMesh</code> glTF skins; FBX skin clusters</li>
+<li>[x] Animation clips — <code>ExtractAnimSeq</code>, <code>SetAnimSeq</code>, <code>AnimSeqName</code></li>
+<li>[x] Animation blending — <code>SetAnimBlend</code>, <code>CrossfadeAnim</code></li>
+<li>[x] Blend trees — <code>CreateBlendTree</code>, <code>AddBlendClip</code>, <code>SetBlendParam</code> (1D/2D)</li>
+<li>[x] State machines — <code>CreateAnimGraph</code>, <code>AnimState</code>, <code>AnimGo</code>, <code>AddAnimTransition</code> (condition function, stepped each frame)</li>
+<li>[x] Animation layers — <code>SetAnimLayer</code>, <code>SetAnimAdditive</code></li>
+<li>[x] Animation masks — <code>SetBoneMask e, slot, bone$, weight#</code></li>
+<li>[x] Root motion — <code>SetRootMotion e, on [, bone$] [, y]</code> (frame delta, then the bone is planted)</li>
+<li>[x] Bone manipulation — <code>GetBoneX</code>/<code>GetBoneY</code>/<code>GetBoneZ</code>, <code>SetBonePos</code>, plus <code>AttachToBone</code> and IK</li>
+<li>[x] Inverse kinematics — <code>SetIK</code> two-bone, <code>SetIKChain</code> FABRIK, <code>SetIKPole</code></li>
+<li>[x] Look-at constraints — <code>BoneLookAt e, bone$, x, y, z</code> (<code>PointEntity</code> still aims a whole entity)</li>
+<li>[x] Morph targets — <code>SetMorph e, index, weight</code>, <code>GetMorph</code>, <code>MorphCount</code> (applied when the mesh is a morph geometry)</li>
+<li>[ ] Facial animation — <strong>Partial:</strong> <code>SetViseme e, "aa|ee|oh|mm|fv", weight</code> writes morph slots 0–4; no face rig</li>
+<li>[ ] Procedural animation — <strong>Partial:</strong> IK, tweens, <code>SetWindSway</code> / no procedural rig system</li>
+<li>[x] Animation events — <code>AnimEvent e, time, func$</code> fires when clip time crosses the mark</li>
+<li>[x] Animation retargeting — <code>AnimRetarget e, "Hips=pelvis,Spine=spine"</code> renames bones on loaded curves</li>
+<li>[x] Animation recording — <code>AnimRecord e, 1</code> samples named bones; <code>AnimRecord e, 0</code> stores the clip for playback and <code>ExportAnimClip</code></li>
+<li>[ ] Timeline editing — Missing</li>
+<li>[ ] Animation import and export — <strong>Partial:</strong> glTF clips import; ASCII and binary FBX translation curves play; <code>ExportAnimClip</code> writes a glTF 2.0 JSON file. Binary curves are assigned to limbs in file order, three axes at a time</li>
+<li>[x] <code>SetAnimation e, "Idle"</code> / <code>UpdateAnimations</code> style API — <code>SetAnimation</code> (alias <code>SetAnimSeq</code>), updated in <code>UpdateWorld</code></li>
+</ul>
+<h3 id="10-audio-engine">10. Audio engine</h3>
+<h4 id="playback">Playback</h4>
+<ul>
+<li>[x] LoadSound — <code>loadsound</code> (.wav/.ogg)</li>
+<li>[x] PlaySound — <code>playsound</code></li>
+<li>[x] StopSound — <code>stopsound</code></li>
+<li>[x] PauseSound — <code>pausesound</code> (and <code>stopsound</code>) hold the voice</li>
+<li>[x] ResumeSound — <code>resumesound</code> continues that voice, or starts it if it was never played</li>
+<li>[x] LoopSound — <code>loopsound</code></li>
+<li>[x] SoundVolume — <code>setsoundvolume</code></li>
+<li>[x] SoundPitch — <code>setsoundpitch</code></li>
+<li>[x] SoundPan — <code>setsoundpan</code> on a live voice; <code>emitsound</code> still pans from the listener at the start</li>
+<li>[ ] SoundSpeed — <strong>Partial:</strong> <code>setsoundpitch</code> resamples rate; speed not independent</li>
+<li>[x] SoundPosition — <code>emitsound3d</code>, <code>playsound3d</code>/<code>sound3d</code></li>
+<li>[x] SoundDistance — <code>setsoundrange</code> (min/max distance)</li>
+<li>[x] SoundLoop — <code>loopsound</code></li>
+<li>[x] SoundFade — <code>fadesound id, volume, seconds</code> on <code>Flip</code></li>
+<li>[ ] SoundChannel — Missing (one voice per sound; no channel handles)</li>
+<li>[x] SoundPlaybackPosition — <code>seeksound</code> / <code>soundtime</code> on a decoded clip. Streams stay put</li>
+</ul>
+<h4 id="3d-audio">3D audio</h4>
+<ul>
+<li>[ ] Positional audio — <strong>Partial:</strong> <code>emitsound3d</code> sets vol/pan at start; not updated while playing</li>
+<li>[x] Distance attenuation — audio.DistancePan with <code>setsoundrange</code></li>
+<li>[ ] Doppler effect — Missing</li>
+<li>[x] 3D listeners — <code>setlistener</code> (defaults to active camera)</li>
+<li>[ ] Directional audio — Missing (no source cones)</li>
+<li>[ ] Environmental reverb — Missing</li>
+<li>[ ] Occlusion — Missing</li>
+<li>[ ] Obstruction — Missing</li>
+<li>[ ] Audio zones — Missing (<code>setwaterambientsound</code> is the only area ambience)</li>
+<li>[ ] Underwater audio — Missing</li>
+</ul>
+<h4 id="audio-tools">Audio tools</h4>
+<ul>
+<li>[ ] Mixer — <strong>Partial:</strong> oto mixes voices; no mixer API or master volume</li>
+<li>[x] Buses — <code>soundbus</code> / <code>setaudiobus</code> scale volume. No per-bus effects</li>
+<li>[ ] Effects chains — Missing</li>
+<li>[ ] Reverb — <strong>Partial:</strong> <code>setsoundecho</code> is an 80 ms slapback on a decoded clip. No room, zones, or streams</li>
+<li>[ ] Equalizer — Missing</li>
+<li>[ ] Compressor — Missing</li>
+<li>[ ] Limiter — Missing (only clamp16 sample clipping)</li>
+<li>[ ] Audio visualization — Missing</li>
+<li>[x] Music streaming — <code>LoadMusic</code> streams OGG/MP3/FLAC/WAV from disk or pak</li>
+<li>[ ] Sound event editor — Missing</li>
+<li>[ ] Audio import settings — Missing</li>
+<li>Also: procedural clips (engine loop, thunder, footsteps, cloth) in internal/audio; <code>setmusicvolume</code>.</li>
+</ul>
+<h3 id="11-ui-engine">11. UI engine</h3>
+<h4 id="runtime-ui-components">Runtime UI components</h4>
+<ul>
+<li>[x] CreateWindow — ImGui <code>guibegin</code>/<code>guiend</code>; OS windows via <code>createwindow</code></li>
+<li>[x] CreatePanel — G3N retained <code>createpanel</code>; ImGui <code>guibeginchild</code></li>
+<li>[x] CreateButton — G3N retained <code>createbutton</code> + <code>setonclick</code>; ImGui <code>guibutton</code></li>
+<li>[x] CreateLabel — G3N retained <code>createlabel</code>; ImGui <code>guitext</code></li>
+<li>[ ] CreateImage — Missing as UI widget (<code>createimage</code> is a 2D image buffer)</li>
+<li>[x] CreateTextBox — G3N <code>createedit</code>; ImGui <code>guiinputtext</code></li>
+<li>[ ] CreateTextArea — Missing (single-line inputs only)</li>
+<li>[x] CreateCheckbox — G3N <code>createcheckbox</code>; ImGui <code>guicheckbox</code></li>
+<li>[x] CreateRadioButton — ImGui <code>guiradio</code> only</li>
+<li>[x] CreateSlider — G3N <code>createslider</code>; ImGui <code>guislider</code></li>
+<li>[x] CreateProgressBar — ImGui <code>guiprogress</code> only</li>
+<li>[x] CreateDropdown — ImGui <code>guicombo</code> ("a|b|c" items) only</li>
+<li>[x] CreateList — ImGui <code>guiselectable</code> (inside <code>guibeginchild</code>) only</li>
+<li>[x] CreateScrollView — ImGui <code>guibeginchild</code> scrolling region</li>
+<li>[x] CreateTabView — ImGui <code>guibegintabbar</code>/<code>guitabitem</code></li>
+<li>[x] CreateTooltip — ImGui <code>guitooltip</code></li>
+<li>[x] CreateMenu — ImGui <code>guibeginmenubar</code>/<code>guimenu</code>/<code>guimenuitem</code>, popups <code>guiopenpopup</code></li>
+<li>[ ] CreateInventory — Missing</li>
+<li>[ ] CreateHUD — <strong>Partial:</strong> <code>hudprint</code> text overlay only</li>
+<li>Also: <code>guitree</code>, <code>guiheader</code>, <code>guicolor</code>, <code>guidrag</code>, <code>guipickfile</code>; Gui*/G3N widgets require 3D mode, not Ebiten 2D.</li>
+</ul>
+<h4 id="ui-capabilities">UI capabilities</h4>
+<ul>
+<li>[x] Anchoring — <code>GuiAnchor</code> places the next ImGui window; <code>SetWidgetAnchor e, ax, ay</code> pins a G3N widget to a fraction of the window</li>
+<li>[ ] Responsive layouts — Missing</li>
+<li>[ ] Resolution scaling — <strong>Partial:</strong> <code>UIScale</code> plus ImGui DisplayFramebufferScale; no automatic layout reflow</li>
+<li>[x] Flex layouts — <code>GuiHBox count [, gap]</code> places the next widgets on one row</li>
+<li>[ ] Grid layouts — <strong>Partial:</strong> <code>GuiColumns n</code>; no cell spanning</li>
+<li>[x] Nested containers — ImGui <code>guibeginchild</code>, <code>guitree</code>, tab bars</li>
+<li>[x] Themes — <code>UITheme "dark"|"light"</code></li>
+<li>[ ] Fonts — <strong>Partial:</strong> <code>loadfont</code>/<code>setfont</code> for 2D text; ImGui uses default font</li>
+<li>[x] Rich text — <code>GuiRich "{#ff8800}hello{#} world"</code></li>
+<li>[x] Text wrapping — <code>GuiTextWrapped</code>, <code>UIWrap width</code></li>
+<li>[ ] Text alignment — <strong>Partial:</strong> <code>UIAlign 0|1|2</code> left, centre, or right for <code>GuiText</code></li>
+<li>[x] UI animations — <code>TweenWidget e, x, y, seconds</code> moves a G3N widget</li>
+<li>[x] Mouse interaction — ImGui widgets, G3N <code>setonclick</code>/<code>setonchange</code>, <code>wantcapturemouse</code></li>
+<li>[x] Keyboard navigation — <code>UINav 1</code> sets ImGui keyboard nav</li>
+<li>[x] Gamepad navigation — <code>UINav 2</code> (or <code>3</code> for keyboard and gamepad)</li>
+<li>[ ] Localization — Missing</li>
+<li>[ ] Accessibility — Missing</li>
+<li>[x] Nine-slice scaling — <code>DrawNineSlice image, x, y, w, h, border</code></li>
+<li>[ ] Custom widgets — Missing (only compose ImGui primitives)</li>
+</ul>
+<h3 id="12-navigation-and-ai">12. Navigation and AI</h3>
+<h4 id="navigation">Navigation</h4>
+<ul>
+<li>[x] NavMesh generation — <code>createnavmesh</code> (Recast via go-detour), <code>baketerrainnav</code></li>
+<li>[x] NavMesh baking — <code>bakenavmesh</code></li>
+<li>[x] Navigation regions — <code>SetNavCost mesh, area, cost</code> (cost stays at least 1)</li>
+<li>[ ] Navigation obstacles — <strong>Partial:</strong> <code>addnavobstacle</code> baked in; requires rebake, no runtime tile cache</li>
+<li>[x] Pathfinding — <code>setagentdestination</code>, <code>getagentpathpointx/y/z</code>, <code>agentcountpath</code>, <code>updatenav</code></li>
+<li>[x] A* — <code>creategrid</code>, <code>setgridwalkable</code>, <code>findpath</code>, <code>pathx</code>/<code>pathy</code> (commands_agents.go)</li>
+<li>[x] Waypoints — <code>followpath</code> (alias <code>followpolyline</code>), <code>tweenposition</code></li>
+<li>[x] Navigation links — <code>AddNavLink mesh, ax, ay, az, bx, by, bz</code></li>
+<li>[ ] Dynamic obstacle avoidance — <strong>Partial:</strong> <code>createcrowd</code>/<code>crowdupdate</code> agent separation (crowd.go); no Detour crowd/RVO</li>
+<li>[x] 2D navigation — grid A* <code>findpath</code></li>
+<li>[x] 3D navigation — Detour navmesh agents (commands_nav.go), <code>setnavmaxslope</code></li>
+</ul>
+<h4 id="ai">AI</h4>
+<ul>
+<li>[x] Finite state machines — <code>CreateStateMachine</code>, <code>AddState</code>, <code>AddTransition</code>, <code>GoState</code>, <code>UpdateState</code></li>
+<li>[x] Behaviour trees — <code>createbehavior</code>, <code>btsequence</code>/<code>btselector</code>/<code>btparallel</code>, <code>btcondition</code>/<code>btaction</code>, <code>setbehavior</code></li>
+<li>[x] Utility AI — <code>CreateUtility</code>, <code>UtilityConsider</code>, <code>UtilityChoose</code></li>
+<li>[x] Steering behaviours — <code>SteerSeek</code>, <code>SteerFlee</code>, <code>SteerArrive</code>, <code>SteerWander</code>, <code>SteerAvoid</code></li>
+<li>[x] Flocking — <code>SetFlock</code>, <code>FlockUpdate</code></li>
+<li>[x] Perception systems — <code>SetVision</code>, <code>SetHearing</code>, <code>CanSee</code>, <code>CanHear</code></li>
+<li>[x] Line-of-sight detection — <code>CanSee</code> is range, a yaw cone, and a block when another entity's radius sits on the segment</li>
+<li>[x] Hearing detection — <code>CanHear from, target, loudness</code></li>
+<li>[x] Vision cones — <code>SetVision ent, range, degrees</code></li>
+<li>[x] Goal-based navigation (GOAP) — <code>createplanner</code>, <code>addplanaction</code>, <code>plan</code>, <code>planlength</code>, <code>planstep</code></li>
+<li>[ ] AI debugging — <strong>Partial:</strong> <code>AIDebug</code> draws the vision heading and the cone edges; nav meshes still use <code>DebugDrawNavMesh</code></li>
+<li>[x] <code>CreateAI</code> / <code>AIState</code> / <code>AIAddWaypoint</code> / <code>AIDetectTarget</code> style API — <code>CreateAI</code>, <code>AIState</code>, <code>AIAddWaypoint</code>, <code>AIDetectTarget</code>, <code>AIUpdate</code></li>
+</ul>
+<h3 id="13-networking-and-multiplayer">13. Networking and multiplayer</h3>
+<ul>
+<li>[ ] TCP connections — Missing (UDP/ENet only)</li>
+<li>[x] UDP connections — internal/netenet/udp.go default backend</li>
+<li>[ ] WebSocket support — Missing</li>
+<li>[x] Client/server architecture — <code>nethost</code>/<code>hostgame</code>, <code>netconnect</code>/<code>joingame</code></li>
+<li>[ ] Host migration — Missing</li>
+<li>[x] Multiplayer sessions — <code>netroom</code>, <code>netready</code>/<code>netallready</code>, <code>startgame</code>, <code>netplayername</code></li>
+<li>[x] Player synchronization — <code>netreplicate</code>, <code>netsnapshot</code></li>
+<li>[x] Entity replication — <code>netreplicate</code>, <code>netapplysnapshot</code></li>
+<li>[x] Network events — <code>netevent</code>/<code>getnetevent</code>, <code>pollnet</code>, connect/disconnect/receive kinds</li>
+<li>[ ] Network prediction — Missing</li>
+<li>[x] Interpolation — <code>setnetsmooth</code> snapshot smoothing (net_session.go)</li>
+<li>[ ] Lag compensation — Missing</li>
+<li>[x] Snapshot synchronization — <code>netsnapshot</code>, <code>netapplysnapshot</code>, <code>nettick</code></li>
+<li>[ ] Reliable messaging — <strong>Partial:</strong> <code>netsendreliable</code> only reliable with <code>-tags enet</code>; UDP default isn't</li>
+<li>[ ] Network debugging — <strong>Partial:</strong> <code>netping</code>, <code>netrtt</code>, <code>getnetbackend</code>; no traffic stats/inspector</li>
+<li>[ ] Server-authoritative physics — <strong>Partial:</strong> host replicates transforms; no authoritative physics/rollback</li>
+<li>[ ] Dedicated server builds — Missing (runtime needs a GL window)</li>
+<li>[x] Lobby systems — <code>netlobby</code>, <code>netroom</code>, <code>findgames</code>/<code>net.find</code> LAN discovery</li>
+<li>[ ] Basic matchmaking interfaces — <strong>Partial:</strong> LAN <code>findgames</code> beacon only; no internet matchmaking</li>
+<li>Also: RPC via <code>netcall</code>/<code>netregister</code>, <code>netsendjson</code>/<code>netrecvjson</code>.</li>
+</ul>
+<h3 id="14-input-and-controller-system">14. Input and controller system</h3>
+<h4 id="devices">Devices</h4>
+<ul>
+<li>[x] Keyboard — <code>keydown</code>, <code>keyhit</code>, <code>waitkey</code>, <code>flushkeys</code></li>
+<li>[x] Mouse — <code>mousex</code>, <code>mousedown</code>, <code>mousehit</code>, <code>mousez</code></li>
+<li>[x] Gamepad — <code>gamepadaxis</code>, <code>gamepadbutton</code>, <code>gamepadpresent</code></li>
+<li>[x] Joystick — <code>joystickpresent</code>, GLFW joystick index via <code>gamepadaxis</code></li>
+<li>[ ] Touchscreen — Missing</li>
+<li>[x] Multiple controllers — pad index argument on <code>gamepad*</code> commands</li>
+<li>[ ] Controller hot-plugging — <strong>Partial:</strong> presence polled each call; no connect/disconnect events</li>
+</ul>
+<h4 id="keyboard-and-mouse">Keyboard and mouse</h4>
+<ul>
+<li>[x] KeyDown — <code>keydown</code> (alias <code>getkeystate</code>)</li>
+<li>[x] KeyHit — <code>keyhit</code></li>
+<li>[ ] KeyUp — Missing</li>
+<li>[x] MouseDown — <code>mousedown</code></li>
+<li>[x] MouseHit — <code>mousehit</code></li>
+<li>[ ] MouseUp — Missing</li>
+<li>[x] MouseX / MouseY — <code>mousex</code>, <code>mousey</code>, <code>mousexspeed</code>/<code>mouseyspeed</code></li>
+<li>[x] MouseWheel — <code>mousez</code> (aliases <code>mousewheel</code>, <code>getmousewheel</code>)</li>
+<li>[x] MouseMove — <code>movemouse</code> (alias <code>setmouseposition</code>)</li>
+<li>[x] MouseVisible — <code>hidepointer</code>/<code>showpointer</code> (aliases <code>hidecursor</code>/<code>showcursor</code>)</li>
+<li>[x] MouseGrab — <code>setcursormode</code> 2 (disabled/captured), <code>setrawmouse</code></li>
+</ul>
+<h4 id="gamepad">Gamepad</h4>
+<ul>
+<li>[x] JoyX / JoyY / JoyZ — <code>gamepadaxis(pad, axis)</code></li>
+<li>[x] JoyButton — <code>gamepadbutton(pad, button)</code></li>
+<li>[ ] JoyHat — Missing (d-pad readable as buttons only)</li>
+<li>[ ] Controller vibration — Missing</li>
+<li>[x] Controller identification — <code>gamepadname</code></li>
+<li>[x] Analog triggers — <code>gamepadaxis</code> trigger axes from GLFW gamepad state</li>
+<li>[x] Deadzone configuration — <code>setgamepaddeadzone</code>/<code>gamepaddeadzone</code></li>
+<li>[ ] Input remapping — <strong>Partial:</strong> <code>bindaction</code> keyboard keys only; no gamepad remap</li>
+</ul>
+<h4 id="input-mapping">Input mapping</h4>
+<ul>
+<li>[x] Action maps — <code>bindaction</code>, <code>actiondown</code>, <code>actionhit</code>, <code>unbindaction</code></li>
+<li>[ ] Input profiles — <strong>Partial:</strong> <code>savebinds</code>/<code>loadbinds</code> JSON; no named profile switching</li>
+<li>[x] Custom bindings — <code>bindaction</code> / <code>unbindaction</code></li>
+<li>[ ] Multiple devices — <strong>Partial:</strong> actions bind keyboard keys only</li>
+<li>[ ] Context-sensitive input — Missing (no action contexts/layers)</li>
+<li>[ ] Rebindable controls — <strong>Partial:</strong> <code>bindaction</code> + <code>savebinds</code>; no rebind-capture helper</li>
+<li>Also: <code>mouselook</code>, raw mouse (<code>setrawmouse</code>), <code>wantcapturekeyboard</code>/<code>wantcapturemouse</code> for GUI.</li>
+</ul>
+<h3 id="15-rendering-and-graphics-quality">15. Rendering and graphics quality</h3>
+<h4 id="rendering-modes">Rendering modes</h4>
+<ul>
+<li>[x] Compatibility tier (older computers) — <code>SetGraphicsQuality "low"</code>; auto tier from GL renderer (quality.go)</li>
+<li>[x] Standard tier (mid-range) — <code>SetGraphicsQuality "medium"</code>/<code>"high"</code></li>
+<li>[x] Advanced tier (modern) — <code>SetGraphicsQuality "ultra"</code> (MSAA 4x, PCSS, AO)</li>
+</ul>
+<h4 id="features">Features</h4>
+<ul>
+<li>[x] Forward rendering — G3N forward on GL 3.3</li>
+<li>[ ] Forward+ rendering — Missing</li>
+<li>[ ] Deferred rendering — Missing</li>
+<li>[x] PBR — <code>mbphysical</code> metallic-roughness (pbr_shaders.go)</li>
+<li>[x] HDR — RGBA16F scene target and bloom buffers (postfx.go)</li>
+<li>[x] Gamma correction — <code>SetGammaCorrection</code></li>
+<li>[x] Tone mapping — <code>SetTonemap</code> reinhard/neutral/aces, <code>SetExposure</code>, <code>SetAutoExposure</code></li>
+<li>[x] MSAA — <code>SetMSAA</code></li>
+<li>[x] FXAA — <code>SetFXAA</code>; SMAA 1x — <code>SetSMAA</code> (High and Ultra)</li>
+<li>[ ] TAA — Missing</li>
+<li>[ ] Anisotropic filtering — Missing</li>
+<li>[x] Mipmapping — G3N texture mipmaps by default; prefiltered cubemaps (envcube.go)</li>
+<li>[x] Shadow mapping — <code>EnableShadows</code>, <code>SetShadowFilter</code></li>
+<li>[x] Cascaded shadows — <code>ShadowCascades</code> (shadow_csm.go)</li>
+<li>[x] SSAO — <code>EnableSSAO</code>, <code>SetSSAORadius</code></li>
+<li>[ ] Screen-space reflections — <strong>Partial:</strong> water-only lite SSR (<code>SetWaterSSR</code>) / no general SSR</li>
+<li>[x] Bloom — <code>SetBloom</code> (half-res chain)</li>
+<li>[ ] Depth of field — Missing</li>
+<li>[ ] Motion blur — Missing</li>
+<li>[x] Colour grading — <code>SetColorGrade</code>, <code>SetLUT</code> (.cube/PNG/presets)</li>
+<li>[x] Vignette — <code>SetVignette</code></li>
+<li>[ ] Lens effects — <strong>Partial:</strong> <code>SetChromaticAberration</code>, <code>SetFilmGrain</code> / no lens flare or dirt</li>
+<li>[ ] Volumetric effects — <strong>Partial:</strong> height fog, cloud sheet, atmosphere LUT, screen-space light shafts (<code>SetLightShafts</code>), lamp beams with shadows (<code>LightBeam</code>) / no volumetric fog</li>
+<li>[x] Custom shaders — <code>CreateShader</code>, <code>LoadShader</code>, <code>SetShaderUniform</code></li>
+<li>[x] Shader variants — G3N <code>ShaderDefines</code> per program (e.g. <code>MB_REBIND</code>)</li>
+<li>[ ] Render-to-texture — Missing as user command (internal FBOs for water, extra windows)</li>
+<li>[ ] Post-processing stacks — <strong>Partial:</strong> fixed built-in stack via <code>EnablePostFX</code> / no custom passes</li>
+<li>Also: <code>SetOutline</code> depth-edge ink, <code>SetSharpen</code>, <code>SetAutoExposure</code>.</li>
+</ul>
+<h4 id="retro-rendering">Retro rendering</h4>
+<ul>
+<li>[x] Low-resolution rendering — <code>SetRetroResolution</code> (scene renders small, nearest upscale, HUD stays sharp)</li>
+<li>[x] Pixel-perfect rendering — <code>SetRetroResolution w, h, 1</code> (whole-number scale, letterboxed)</li>
+<li>[x] Vertex snapping — <code>SetRetroSnap w, h</code> (clip-space grid snap in bsshadow / mbphysical / mbterrain / mbwater; retro_geom.go, retro_geom_test.go)</li>
+<li>[x] Affine texture mapping — <code>SetRetroAffine amount</code> (<code>noperspective</code> UV blended per fragment in bsshadow / mbphysical / mbterrain splats)</li>
+<li>[x] Perspective-correct toggle — <code>SetRetroAffine 0</code> / <code>1</code> (or any blend between)</li>
+<li>[x] Low-poly / flat shading — <code>SetRetroFlat on</code> (face normals from <code>dFdx</code>/<code>dFdy</code> in bsshadow / mbphysical / mbterrain)</li>
+<li>[x] Fixed colour palettes — <code>SetRetroPalette</code> (gameboy, pico8, cga, ega, c64, grey4, or a PNG)</li>
+<li>[x] Dithering — <code>SetRetroDither</code></li>
+<li>[x] Colour banding — <code>SetRetroColors levels</code></li>
+<li>[x] Ordered dithering — 4 × 4 Bayer in scene pixels (<code>SetRetroDither</code>)</li>
+<li>[x] Texture warping — <code>SetRetroAffine</code> (affine warp on large triangles)</li>
+<li>[x] Nearest-neighbour filtering — <code>SetRetroTextures</code> (sampler on all scene textures), <code>SetTextureFilter</code></li>
+<li>[x] Retro fog — <code>CameraFogMode</code>, <code>CameraFogRange</code> linear fog; <code>SetRetroFogSteps n</code> banded fog in every lit and water shader</li>
+<li>[ ] Retro lighting — <strong>Partial:</strong> Phong, <code>SetUnlit</code>, <code>SetToon</code> / no per-vertex Gouraud mode</li>
+<li>[x] Configurable vertex precision — <code>SetRetroSnap w, h</code> / <code>SetRetroSnap n</code> sets the snap grid (any virtual resolution)</li>
+</ul>
+<h3 id="16-assets-and-import-pipeline">16. Assets and import pipeline</h3>
+<h4 id="161-3d-formats">16.1 3D formats</h4>
+<ul>
+<li>[x] glTF — <code>LoadMesh</code>/<code>LoadAnimMesh</code> .gltf</li>
+<li>[x] GLB — <code>LoadMesh</code>/<code>LoadAnimMesh</code> .glb</li>
+<li>[x] OBJ — <code>LoadMesh</code> .obj + .mtl</li>
+<li>[x] FBX — fbx.go, fbx_skin.go (mesh + skin clusters)</li>
+<li>[x] STL — ASCII and binary, <code>LoadMesh</code></li>
+<li>[x] PLY — ASCII and binary little-endian, normals, UVs, vertex colours</li>
+<li>[x] Collada — <code>LoadMesh</code> .dae</li>
+<li>[x] Static meshes — <code>LoadMesh</code>, <code>LoadLevel</code></li>
+<li>[x] Skeletal meshes — <code>LoadAnimMesh</code> glTF skins, FBX skin clusters</li>
+<li>[x] Animation clips — <code>LoadAnimMesh</code> clips, <code>ExtractAnimSeq</code>, <code>LoadAnimation</code></li>
+<li>[x] Materials — glTF PBR → <code>mbphysical</code>, OBJ .mtl</li>
+<li>[x] Embedded textures — GLB embedded images via G3N glTF loader</li>
+<li>[x] Collision meshes — <code>CreateBodyMesh</code>, <code>CreateConvexHull</code>, <code>CreateBodyConvex</code></li>
+<li>[ ] LOD meshes — Missing (<code>SimplifyMesh</code> only, no LOD switching)</li>
+<li>Also: <code>ExportGLTF</code>/<code>ExportMesh</code> (gltf_export.go).</li>
+</ul>
+<h4 id="162-2d-formats">16.2 2D formats</h4>
+<ul>
+<li>[x] PNG — <code>LoadTexture</code>, <code>LoadImage</code></li>
+<li>[x] JPG / JPEG — <code>LoadTexture</code>, <code>LoadImage</code></li>
+<li>[x] BMP — <code>internal/imgfmt</code> (x/image)</li>
+<li>[x] TGA — own decoder: raw and RLE, truecolour, greyscale, colour-mapped</li>
+<li>[x] WebP — <code>internal/imgfmt</code> (x/image)</li>
+<li>[ ] SVG — Missing</li>
+<li>[ ] GIF — <strong>Partial:</strong> static decode via image/gif; no animated GIF</li>
+<li>[x] Sprite sheets — <code>SetSpriteSheet</code>, <code>SetSpriteFrame</code>, <code>AnimateSprite</code></li>
+<li>[ ] Texture atlases — <strong>Partial:</strong> <code>DrawTileMap</code> atlas arg; no atlas packer/format</li>
+<li>[ ] Aseprite — Missing</li>
+<li>[ ] PSD — Missing</li>
+<li>Also: DDS/KTX/KTX2 S3TC textures (compressed_tex.go).</li>
+</ul>
+<h4 id="163-audio-formats">16.3 Audio formats</h4>
+<ul>
+<li>[x] WAV — <code>LoadSound</code>/<code>LoadMusic</code> (internal/audio)</li>
+<li>[x] OGG — <code>LoadSound</code>/<code>LoadMusic</code> vorbis</li>
+<li>[x] MP3 — <code>LoadSound</code>/<code>LoadMusic</code> (go-mp3)</li>
+<li>[x] FLAC — <code>LoadSound</code>/<code>LoadMusic</code> (mewkiz/flac)</li>
+<li>[ ] MIDI — Missing</li>
+</ul>
+<h4 id="164-pipeline">16.4 Pipeline</h4>
+<ul>
+<li>[ ] Automatic importing — Missing (raw files loaded at runtime)</li>
+<li>[ ] Asset validation — Missing</li>
+<li>[ ] Texture compression — <strong>Partial:</strong> loads pre-compressed DDS/KTX; no encoder</li>
+<li>[ ] Texture resizing — Missing</li>
+<li>[x] Mipmap generation — G3N auto-mips on upload; DDS mip chains</li>
+<li>[x] Mesh optimization — <code>OptimizeMesh</code> (vertex cache/overdraw)</li>
+<li>[ ] Mesh LOD generation — <strong>Partial:</strong> two simpler versions of shared meshes, built on a worker (batch_lod.go), <code>SimplifyMesh</code>; no authored LOD chains</li>
+<li>[ ] Texture atlasing — Missing</li>
+<li>[ ] Dependency tracking — <strong>Partial:</strong> <code>moon build</code> scans quoted paths + included .mb recursively; not references inside scene JSON</li>
+<li>[ ] Asset metadata — Missing</li>
+<li>[ ] Import presets — Missing</li>
+<li>[ ] Asset versioning — Missing</li>
+<li>[ ] Asset caching — Missing</li>
+<li>[ ] Incremental importing — Missing</li>
+<li>[x] Hot reloading — file watcher (<code>SetHotReload</code>, <code>moon run -watch</code>, on in the IDE): textures, meshes, images, shaders, scripts; <code>OnAssetReloaded</code>. Not sounds, fonts, or animated meshes</li>
+<li>[ ] Asset preview — <strong>Partial:</strong> IDE AssetBrowser.svelte lists by type with load snippet; no thumbnails</li>
+<li>[ ] Duplicate detection — Missing</li>
+<li>[x] Missing asset detection — <code>moon build</code> warns with file:line; <code>-strict</code> fails the build</li>
+<li>[ ] Reference tracking — Missing</li>
+</ul>
+<h4 id="165-runtime-formats">16.5 Runtime formats</h4>
+<ul>
+<li>[x] Compressed GPU-ready textures — DDS/KTX S3TC stay compressed on GPU (compressed_tex.go)</li>
+<li>[ ] Binary optimized meshes — Missing (GLB only)</li>
+<li>[ ] Packed animation data — Missing</li>
+<li>[x] Streaming / decoded audio — music streams; sounds are decoded to PCM for instant playback</li>
+<li>[x] Serialized scene format — scene format v2 <code>.scene.json</code> (<code>SaveScene</code>/<code>LoadScene</code>, scene_v2.go, docs/SCENES.md): stable uids, tags, materials, bodies, lights, cameras, environment, prefab references with overrides; <code>SceneSave</code> runtime dumps still load</li>
+<li>[ ] Compiled materials — Missing</li>
+<li>[ ] Cached compiled shaders — Missing</li>
+<li>[x] Pack files for release builds — <code>moon build -pak</code> (release default) writes <code>&lt;name&gt;.pak</code>; the runtime opens it at startup, loose files override</li>
+</ul>
+<h3 id="17-scenes-and-prefabs">17. Scenes and prefabs</h3>
+<h4 id="scenes">Scenes</h4>
+<ul>
+<li>[ ] CreateScene — Missing (single world; <code>ClearWorld</code>)</li>
+<li>[x] LoadScene — <code>LoadScene path$ [, additive]</code> (v2 <code>.scene.json</code>, .mb setup, or <code>SceneSave</code> JSON/YAML), <code>SceneLoad</code>, <code>LoadSceneJSON</code></li>
+<li>[x] SaveScene — <code>SaveScene</code> writes scene format v2 (scene_v2.go); <code>SceneSave</code> keeps the runtime dump (velocities, controllers, joints)</li>
+<li>[ ] UnloadScene — <strong>Partial:</strong> <code>ClearWorld</code> clears everything; a non-additive <code>LoadScene</code> replaces the scene's entities; no unload of one loaded file</li>
+<li>[ ] SwitchScene — <strong>Partial:</strong> <code>ClearWorld</code> + <code>LoadScene</code> (examples/scenes.mb)</li>
+<li>[x] SceneBackground — <code>CameraClsColor</code>, <code>SetSkybox</code></li>
+<li>[x] SceneGravity — <code>SetGravity</code>, <code>SetGravity2D</code></li>
+<li>[x] SceneEnvironment — the v2 <code>environment</code> block: ambient, clear colour, fog, sky preset / skybox, IBL, sun direction, graphics quality, post (tonemap, exposure, bloom, LUT)</li>
+<li>[ ] SceneRoot / SceneParent / SceneChild — <strong>Partial:</strong> <code>EntityParent</code>/<code>GetEntityParent</code>; no child enumeration</li>
+<li>[x] SceneInstance — <code>InstantiatePrefab(path$ [, x, y, z, parent])</code> builds any scene file as an instance (<code>SceneInstance</code> alias)</li>
+</ul>
+<h4 id="prefabs">Prefabs</h4>
+<ul>
+<li>[x] CreatePrefab — <code>SavePrefab name$, e</code> saves the entity and its children with every v2 property</li>
+<li>[x] SavePrefab — <code>SavePrefab</code> → prefabs/name.json or any <code>.json</code> path (v2, root at the origin)</li>
+<li>[ ] LoadPrefab — <strong>Partial:</strong> <code>LoadPrefab</code> is an alias of <code>InstantiatePrefab</code> (load and instantiate in one step); no prefab handle</li>
+<li>[x] InstantiatePrefab — <code>InstantiatePrefab(path$ [, x, y, z, parent])</code>, <code>SpawnPrefab(name$)</code></li>
+<li>[ ] DestroyPrefab — Missing (<code>FreeEntity</code> on instance)</li>
+<li>[x] Prefab overrides — <code>overrides</code> keyed by member uid; <code>SaveScene</code> writes only what differs from the prefab (scene_v2.go)</li>
+<li>[x] Nested prefabs — prefab rows inside prefab files, any depth, with a cycle guard</li>
+<li>[ ] Prefab inheritance — <strong>Partial:</strong> a variant inherits its base prefab and overrides it; no multi-base or class-style inheritance</li>
+<li>[x] Prefab variants — a prefab file whose root is a prefab instance with overrides (<code>SavePrefab</code> of an instance writes one)</li>
+<li>[ ] Prefab updates — <strong>Partial:</strong> instances are references, so prefab file edits reach them on the next load; no live refresh</li>
+</ul>
+<h4 id="larger-games">Larger games</h4>
+<ul>
+<li>[x] Scene streaming — <code>CreateWorldStream</code>, <code>LoadChunk</code>/<code>UnloadChunk</code> (stream.go)</li>
+<li>[x] Additive scene loading — <code>LoadScene path$, 1</code> (v2; uids kept unique) and <code>SceneSave</code> dumps add to the current world</li>
+<li>[ ] Persistent objects — Missing</li>
+<li>[ ] Scene transitions — Missing</li>
+<li>[ ] Scene references — Missing</li>
+<li>[x] World partitioning — <code>LoadLevel</code> 64 m cells, stream chunks, terrain chunks</li>
+<li>[ ] Scene dependency tracking — Missing</li>
+<li>[ ] Scene templates — Missing</li>
+<li>[ ] Scene validation — Missing</li>
+</ul>
+<h4 id="entity-component">Entity-component</h4>
+<ul>
+<li>[ ] <code>AddComponent e, "RigidBody"</code> style components — <strong>Partial:</strong> <code>EcsAdd</code>/<code>EcsSet</code> on Flecs ids, separate from scene entities</li>
+<li>[x] Simple entity commands without ECS knowledge — <code>CreateCube</code>, <code>PositionEntity</code>, <code>CreateBody</code>, dot methods</li>
+</ul>
+<h3 id="18-moon-studio-ide-editor">18. Moon Studio (IDE / editor)</h3>
+<h4 id="181-main-interface">18.1 Main interface</h4>
+<ul>
+<li>[x] Project manager — ProjectManager.svelte start screen: New Project from templates, Open Project, Recent Projects (kept in .ide_settings.json); <code>moon.json</code> per project (ide/project.go, docs/STUDIO.md)</li>
+<li>[x] Main menu — TitleBar.svelte File/Run/View menus</li>
+<li>[x] Toolbar — ToolBar.svelte</li>
+<li>[x] Scene hierarchy — <code>moon edit</code> Hierarchy panel (tree, search, reparent); IDE Scene panel reads v2 files</li>
+<li>[x] Inspector — <code>moon edit</code> Inspector: name, visibility, transform, colour, PBR/shading, lights, area lights, camera</li>
+<li>[x] Asset browser — AssetBrowser.svelte</li>
+<li>[ ] 2D viewport — Missing</li>
+<li>[x] 3D viewport — <code>moon edit</code> (the engine renderer, orbit camera, click selection)</li>
+<li>[ ] Game viewport — <strong>Partial:</strong> Play (F5) in the editor or IDE runs the game in its own window</li>
+<li>[x] Code editor — Monaco in editor/Editor.svelte</li>
+<li>[x] Console — OutputPanel.svelte (Output + Problems tabs)</li>
+<li>[x] Debugger — IDE Debug sidebar: call stack, variables, watches, F10/F11/Shift+F11</li>
+<li>[ ] Profiler — <strong>Partial:</strong> in-game <code>ShowProfiler</code> overlay; no IDE panel</li>
+<li>[ ] Animation timeline — Missing</li>
+<li>[ ] Material editor — Missing</li>
+</ul>
+<h4 id="182-scene-editor">18.2 Scene editor</h4>
+<ul>
+<li>[x] Select / move / rotate / scale objects — <code>moon edit</code> click selection and ImGuizmo W/E/R</li>
+<li>[x] Duplicate / delete objects — Ctrl+D, Del, context menu, with undo</li>
+<li>[x] Group / parent objects — Hierarchy "Parent to" / "Unparent" keeping world position</li>
+<li>[ ] Align objects — Missing</li>
+<li>[ ] Snap to grid / surface / vertex / angle — <strong>Partial:</strong> move/rotate/scale step snapping; no surface or vertex snap</li>
+<li>[ ] Multi-select — <strong>Partial:</strong> Ctrl/Shift + click selects several for delete/duplicate; the gizmo moves one</li>
+<li>[x] Transform gizmos — ImGuizmo move/rotate/scale</li>
+<li>[x] Local/world coordinates — toolbar Local toggle</li>
+<li>[ ] Pivot controls — Missing</li>
+<li>[ ] Object locking / hiding — <strong>Partial:</strong> Visible checkbox; no locking</li>
+<li>[ ] Layer visibility — Missing</li>
+<li>[x] Object search — Hierarchy search box</li>
+</ul>
+<h4 id="183-viewport-controls">18.3 Viewport controls</h4>
+<ul>
+<li>[x] Blender/Godot-style mouse and W/E/R/F/Delete/Ctrl+D/Ctrl+Z/Ctrl+Y bindings — <code>moon edit</code></li>
+<li>[ ] Customizable bindings — Missing in IDE (game-side <code>LoadBinds</code>/<code>SaveBinds</code> exist)</li>
+</ul>
+<h4 id="184-viewport-display-modes">18.4 Viewport display modes</h4>
+<ul>
+<li>[ ] Lit / unlit / wireframe / solid — <strong>Partial:</strong> lit with optional editor light; no mode switch</li>
+<li>[ ] Material preview / textured — Missing</li>
+<li>[ ] Normals / UV checker — Missing</li>
+<li>[x] Collision / physics debug view — View menu: physics shapes, light ranges, bounds, entity IDs</li>
+<li>[ ] Lighting only / shadow view — Missing</li>
+<li>[ ] Overdraw visualization — Missing</li>
+</ul>
+<h4 id="185-2d-editor">18.5 2D editor</h4>
+<ul>
+<li>[ ] Sprite placement — Missing</li>
+<li>[ ] Tilemap painting / tile selection — Missing (runtime <code>SetTile</code>/<code>LoadTileMap</code> only)</li>
+<li>[ ] Sprite animation editing — Missing</li>
+<li>[ ] 2D collision editing — Missing</li>
+<li>[ ] 2D light placement — Missing</li>
+<li>[ ] Layers — Missing</li>
+<li>[ ] Camera preview — Missing</li>
+<li>[ ] Pixel grid / pixel snapping — Missing</li>
+<li>[ ] Onion skinning / frame timeline — Missing</li>
+</ul>
+<h4 id="186-inspector">18.6 Inspector</h4>
+<ul>
+<li>[ ] Transform, material, physics, animation, entity properties — <strong>Partial:</strong> transform, material, light, camera in <code>moon edit</code>; physics bodies and animation only in the scene file</li>
+<li>[ ] Custom component / script properties — Missing</li>
+<li>[ ] Resource references — Missing</li>
+<li>[ ] Component management — Missing</li>
+<li>[ ] Property search — Missing</li>
+<li>[ ] Multi-object editing — Missing</li>
+</ul>
+<h4 id="187-code-editor">18.7 Code editor</h4>
+<ul>
+<li>[x] Syntax highlighting — editor/moonbasic-lang.ts Monarch grammar</li>
+<li>[x] Autocomplete — completions.ts + LSP <code>textDocument/completion</code></li>
+<li>[x] Command documentation (hover) — hover.ts + LSP hover from command catalog</li>
+<li>[ ] Function signatures — <strong>Partial:</strong> syntax shown in completion detail; no signatureHelp</li>
+<li>[x] Error highlighting — LSP <code>publishDiagnostics</code> → Monaco markers + Problems tab</li>
+<li>[x] Go to definition — <code>registerDefinitionProvider</code> → LSP definition</li>
+<li>[ ] Find references — Missing</li>
+<li>[x] Code folding — <code>folding: true</code> + language folding rules</li>
+<li>[x] Multiple tabs — editorState tabs</li>
+<li>[x] Search and replace — Monaco built-in find/replace</li>
+<li>[x] Snippets — completions.ts game-loop snippets</li>
+<li>[ ] Code formatting — Missing</li>
+<li>[x] Breakpoints — F9 / gutter click → <code>moon -debug -debugjson -break</code>; toggles while paused send <code>b</code> / <code>d</code>; paused line highlighted</li>
+<li>[x] Variable inspection — DebugPanel.svelte Locals / Globals from <code>@debug</code> JSON, plus a Watch list re-evaluated with <code>p expr</code> at every pause</li>
+<li>[x] Call stack — DebugPanel.svelte Call Stack pane (click a frame to jump); F10 / F11 / Shift+F11 step over / into / out</li>
+<li>[ ] Integrated terminal — Missing</li>
+<li>Also: LSP rename + document symbols (SymbolOutline.svelte), ExamplesGallery, BuildModal.</li>
+</ul>
+<h4 id="188-material-editor">18.8 Material editor</h4>
+<ul>
+<li>[ ] Node-based materials, PBR controls, texture slots, UV controls, preview, instances, presets, custom shaders — Missing (runtime PBR setters only)</li>
+</ul>
+<h4 id="189-animation-editor">18.9 Animation editor</h4>
+<ul>
+<li>[ ] Timeline, keyframes, tracks, curves, bone/event tracks, blend preview, playback, state machine editor — Missing</li>
+</ul>
+<h4 id="1810-quality-of-life">18.10 Quality of life</h4>
+<ul>
+<li>[ ] Dockable panels / custom layouts — <strong>Partial:</strong> resizable sidebar/output; no docking</li>
+<li>[ ] Multiple monitors — Missing</li>
+<li>[ ] Command palette — <strong>Partial:</strong> Monaco's built-in F1 palette only</li>
+<li>[ ] Context menus — <strong>Partial:</strong> Monaco, and the scene editor hierarchy (focus, duplicate, delete, parent)</li>
+<li>[x] Keyboard shortcuts — F5/Shift+F5/F7/F9/Ctrl+S/O/N/W (App.svelte, Editor.svelte)</li>
+<li>[x] Undo/redo history — Monaco for code; <code>moon edit</code> 200-step undo/redo for scene edits</li>
+<li>[ ] Autosave — Missing</li>
+<li>[ ] Crash recovery — Missing</li>
+<li>[ ] Project backups — Missing</li>
+<li>[x] Workspace preferences — <code>SaveSettings</code> → .ide_settings.json (SettingsModal.svelte)</li>
+<li>[ ] Theme customization (light and dark) — <strong>Partial:</strong> 4 dark editor themes; no light theme</li>
+<li>[x] Searchable documentation — CommandRef.svelte search over commands.json</li>
+<li>[ ] Plugin manager — Missing</li>
+</ul>
+<h3 id="19-shaders-and-visual-programming">19. Shaders and visual programming</h3>
+<h4 id="shader-system">Shader system</h4>
+<ul>
+<li>[x] Vertex shaders — <code>CreateShader vert$, frag$</code> (GLSL 330)</li>
+<li>[x] Fragment shaders — <code>CreateShader</code>, <code>LoadShader</code></li>
+<li>[ ] Geometry shaders — <strong>Partial:</strong> engine geometry billboards (<code>CreateGeomPoints</code>) / no user stage</li>
+<li>[x] Compute shaders — <code>CreateComputeShader</code>, <code>DispatchCompute</code> (GL 4.3 optional)</li>
+<li>[x] Shader includes — G3N <code>#include &lt;...&gt;</code> chunks in user shaders</li>
+<li>[x] Shader uniforms — <code>SetShaderUniform</code>, <code>CreateUniformBuffer</code></li>
+<li>[x] Shader variants — G3N <code>ShaderDefines</code> per program spec</li>
+<li>[ ] Shader caching — <strong>Partial:</strong> in-memory G3N programs / no binary disk cache</li>
+<li>[x] Shader hot reload — <code>LoadShader</code> files reload when saved; a failed compile keeps the old program</li>
+<li>[x] Shader debugging — <code>ShaderLog</code>, <code>ShaderOK</code>, <code>CompileShader</code> (glslang validate)</li>
+<li>[ ] Shader templates — <strong>Partial:</strong> default vert/frag when args empty (user_shader.go)</li>
+</ul>
+<h4 id="visual-shader-editor">Visual shader editor</h4>
+<ul>
+<li>[ ] Node editor (texture, normal, colour, math, vector, lighting, Fresnel, noise, UV, displacement, transparency, emission, custom nodes) — Missing</li>
+</ul>
+<h4 id="visual-scripting">Visual scripting</h4>
+<ul>
+<li>[ ] Node-based visual scripting (event, logic, math, physics, input, animation, scene, audio, custom nodes, tracing) — Missing</li>
+</ul>
+<h3 id="20-development-and-debugging-tools">20. Development and debugging tools</h3>
+<h4 id="debugging">Debugging</h4>
+<ul>
+<li>[x] Print — <code>Print</code>, <code>HudPrint</code></li>
+<li>[x] DebugLog — <code>DebugLog msg$ [, level$]</code> → <code>[debug] file.mb:12: msg</code> under <code>-debug</code> / <code>MOON_DEBUG=1</code> / IDE (interp/debug.go)</li>
+<li>[x] Assertions — <code>Assert cond [, msg$]</code> stops with <code>file.mb:12: Assert failed: msg</code> (also after <code>Flip</code>; <code>Try</code> catches it); <code>DebugBreak</code></li>
+<li>[x] Breakpoints — <code>moon prog.mb -debug -break 10,20</code>; IDE gutter</li>
+<li>[x] Step over / into / out — <code>moon -debug</code> commands <code>n</code> / <code>s</code> / <code>o</code> by call depth through Functions and Methods; IDE F10 / F11 / Shift+F11</li>
+<li>[x] Variable inspection — <code>locals</code> / <code>globals</code> / <code>p expr</code> (any expression) in <code>moon -debug</code>; IDE Variables + Watch panes</li>
+<li>[x] Call stack — <code>bt</code> → <code>#0 Sq game.mb:6</code> per frame; <code>@debug</code> JSON <code>stack</code>; IDE Call Stack pane</li>
+<li>[x] Exception reporting — runtime errors as <code>line N:col</code>, shown in IDE Problems</li>
+<li>[ ] Runtime object inspection — <strong>Partial:</strong> <code>EntityCount</code>/<code>EntityByIndex</code>/<code>EntityName</code> queries</li>
+<li>[ ] Live entity inspection — <strong>Partial:</strong> <code>examples/editor.mb</code> ImGui scene list + inspector</li>
+<li>[ ] Scene debugging — Missing</li>
+<li>[x] Script debugging — <code>moon -debug</code> breakpoints, <code>DebugBreak</code>, step over/into/out, call stack, variables, watches; IDE Debug sidebar (docs/LANGUAGE.md#debugging)</li>
+</ul>
+<h4 id="profiling">Profiling</h4>
+<ul>
+<li>[x] FPS counter — <code>StatsFPS</code></li>
+<li>[x] Frame-time graph — <code>ShowProfiler</code> (120 frames, budget colours)</li>
+<li>[x] CPU profiler — <code>ShowProfiler</code>, <code>StatsScriptMs</code> / <code>StatsPhysicsMs</code> / <code>StatsRenderMs</code></li>
+<li>[x] GPU profiler — <code>StatsGPUMs</code> (timestamp queries per frame), <code>GPUParticleMs</code></li>
+<li>[x] Memory profiler / RAM usage — <code>StatsMemoryMB</code>, heap and sys in <code>ShowProfiler</code></li>
+<li>[x] VRAM usage — <code>StatsVRAMMB</code> sums loaded texture bytes (compressed size, otherwise width × height × 4)</li>
+<li>[x] Draw-call counter — <code>StatsDraws</code></li>
+<li>[x] Triangle counter — <code>StatsTriangles</code></li>
+<li>[ ] Shader compilation statistics — <strong>Partial:</strong> <code>ShaderLog</code>/<code>GetShaderLog</code>, <code>moon shader</code> validation</li>
+<li>[ ] Physics profiler — <strong>Partial:</strong> <code>StatsPhysicsMs</code> step time; no per-body or broadphase breakdown</li>
+<li>[ ] Audio profiler — Missing</li>
+<li>[x] Script execution profiler — <code>StatsFuncMs</code>, <code>StatsFuncCalls</code>, <code>StatsTopFunc</code>; IDE Profiler sidebar reads <code>@prof</code></li>
+<li>[x] GC monitoring — <code>StatsGCPauseMs</code>, <code>StatsAllocKB</code>, GC count in <code>ShowProfiler</code></li>
+<li>[x] Resource loading statistics — <code>StatsAssetKB name$</code>, <code>StatsAssetMB</code> (file size of loaded meshes and textures)</li>
+<li>Also: <code>StatsChunks</code>, <code>StatsJobs</code>, <code>GPUParticleCount</code>.</li>
+</ul>
+<h4 id="visual-debugging">Visual debugging</h4>
+<ul>
+<li>[x] Bounding boxes — <code>DebugDraw "bounds"</code>, <code>DebugBox</code></li>
+<li>[x] Wireframes — <code>Wireframe</code>/<code>SetWireframe</code></li>
+<li>[ ] Normals / tangents — <strong>Partial:</strong> <code>DebugDraw "normals"</code> draws vertex normals / no tangents</li>
+<li>[x] Collision shapes — <code>DebugDraw "physics"</code>, <code>SetPhysicsDebug</code></li>
+<li>[x] Raycasts — <code>DebugDraw "rays"</code></li>
+<li>[x] Physics contacts — <code>DebugDraw "contacts"</code></li>
+<li>[x] Camera frustums — <code>DebugDraw "frustums"</code></li>
+<li>[x] Navigation meshes — <code>DebugDrawNavMesh</code></li>
+<li>[x] Light ranges — <code>DebugDraw "lights"</code></li>
+<li>[x] Audio sources — <code>DebugDraw "audio"</code></li>
+<li>[x] Entity IDs — <code>DebugDraw "ids"</code></li>
+</ul>
+<h4 id="automated-testing">Automated testing</h4>
+<ul>
+<li>[x] Unit tests — go test across internal/* (<code>*_test.go</code>)</li>
+<li>[ ] Integration tests — <strong>Partial:</strong> <code>moon smoke</code> runs examples hidden; not in CI</li>
+<li>[ ] Rendering tests — <strong>Partial:</strong> <code>moon smoke</code> fails on GL errors/crashes; no image diffs</li>
+<li>[x] Physics tests — internal/phys3d/*_test.go, phys_easy_test.go</li>
+<li>[x] Scene loading tests — level_test.go, scene_anim_test.go</li>
+<li>[x] Asset import tests — fbx_test.go, level_test.go (glTF)</li>
+<li>[x] Language tests — internal/parse, internal/interp tests; example command checks</li>
+<li>[ ] Performance regression tests — Missing (no benchmarks)</li>
+<li>[x] Automated builds (CI) — .github/workflows/ci.yml (Linux x86_64 and macOS: tests, plus 2D, 3D and ImGui windows under xvfb); release.yml builds the SDK on Windows, Linux and macOS</li>
+</ul>
+<h3 id="21-optimization-and-performance">21. Optimization and performance</h3>
+<h4 id="cpu">CPU</h4>
+<ul>
+<li>[x] Multithreaded job scheduling — <code>JobSubmit</code>/<code>JobWait</code>/<code>SetJobWorkers</code> (jobs.go), <code>PhysicsThreads</code></li>
+<li>[ ] Efficient entity updates — <strong>Partial:</strong> Flecs <code>EcsProgress</code> path; scene entities are G3N nodes</li>
+<li>[x] Spatial partitioning — Jolt broadphase, <code>LoadLevel</code> cells, terrain chunks</li>
+<li>[x] Object pooling — <code>CreatePool</code>, <code>PoolGet</code>, <code>PoolPut</code></li>
+<li>[ ] Allocation reduction — Missing (no documented effort)</li>
+<li>[ ] Cache-friendly data — Missing</li>
+<li>[ ] Efficient scene traversal — Missing</li>
+<li>[ ] Background asset loading — <strong>Partial:</strong> terrain vista/horizon built on workers; no async <code>Load*</code></li>
+<li>[ ] Asynchronous resource processing — <strong>Partial:</strong> worker-built terrain, <code>SetPhysicsAsync</code></li>
+<li>[ ] Reduced GC pressure — Missing</li>
+</ul>
+<h4 id="gpu">GPU</h4>
+<ul>
+<li>[x] Frustum culling — G3N cullable nodes (<code>SetCullable</code> in level.go)</li>
+<li>[ ] Occlusion culling — Missing (measured on a street-level city: culling far more with a short far plane did not help, see GRAPHICS.md)</li>
+<li>[x] Backface culling — G3N single-sided materials by default</li>
+<li>[ ] LOD — <strong>Partial:</strong> terrain LOD, far-scatter cards, automatic mesh LOD for shared meshes</li>
+<li>[x] Instanced rendering — <code>CreateInstancedMesh</code>, <code>SetGPUInstances</code>, <code>BatchInstances</code></li>
+<li>[x] Batching — automatic for copies with equal materials and merging of still meshes by area (<code>SetAutoBatch</code>, batch.go, batch_merge.go), <code>LoadLevel</code>/<code>MergeLevel</code> per-material cell merges</li>
+<li>[ ] Texture atlasing — <strong>Partial:</strong> shadow atlas (<code>EnableShadowAtlas</code>) only</li>
+<li>[x] Texture compression — DDS/KTX S3TC uploads (compressed_tex.go)</li>
+<li>[ ] Mipmap streaming — Missing</li>
+<li>[x] Shadow optimization (caching) — <code>SetShadowCache</code>/<code>EnableShadowCache</code></li>
+<li>[ ] Shader variant management — Missing</li>
+<li>[x] Resolution scaling — <code>SetRenderScale</code> (0.25–1, smooth upscale)</li>
+<li>[ ] Render target pooling — Missing</li>
+</ul>
+<h4 id="memory">Memory</h4>
+<ul>
+<li>[ ] Resource sharing — <strong>Partial:</strong> instancing shares one mesh; no general asset cache</li>
+<li>[ ] Reference tracking — Missing</li>
+<li>[ ] Asset streaming — <strong>Partial:</strong> terrain/world chunk streaming; no texture/mesh streaming</li>
+<li>[ ] Memory budgets — Missing</li>
+<li>[ ] Texture memory management — Missing</li>
+<li>[ ] Mesh memory management — Missing</li>
+<li>[x] Audio streaming — <code>LoadMusic</code> streams; sounds stay decoded</li>
+<li>[x] Scene unloading — <code>ClearWorld</code>, <code>UnloadChunk</code>, <code>FreeEntity</code></li>
+<li>[ ] Leak detection — Missing</li>
+<li>[ ] Memory diagnostics — <strong>Partial:</strong> <code>StatsMemoryMB</code>, <code>StatsAllocKB</code>; no per-asset breakdown</li>
+</ul>
+<h4 id="hardware-targets">Hardware targets</h4>
+<ul>
+<li>[x] Automatic quality tier from the GPU — <code>autoTier</code> from GL renderer + frame-time step-down (quality.go)</li>
+<li>[ ] Tested on 2016–2018 hardware — Missing (low tier targets Intel HD 520, no measurements)</li>
+<li>[ ] Tested on 2019–2021 hardware — Missing</li>
+<li>[x] Tested on 2022–2024 hardware — Radeon 780M measurements in docs/PARTICLES.md, quality.go</li>
+<li>[ ] Tested on 2025–2026 hardware — Missing</li>
+</ul>
+<h3 id="22-graphics-api-and-platform">22. Graphics API and platform</h3>
+<h4 id="backends">Backends</h4>
+<ul>
+<li>[x] OpenGL 3.3 — G3N on GL 3.3 core; 4.x features optional</li>
+<li>[ ] Direct3D 11 — Missing</li>
+<li>[ ] Vulkan — Missing (glslang SPIR-V validation only)</li>
+<li>[ ] Direct3D 12 — Missing</li>
+<li>[ ] Metal — Missing</li>
+</ul>
+<h4 id="platform-services">Platform services</h4>
+<ul>
+<li>[x] Window management — <code>CreateWindow</code>, <code>SetWindowSize</code>, <code>SetWindowPos</code>, <code>SetWindowTitle</code></li>
+<li>[ ] File dialogs — <strong>Partial:</strong> <code>GuiPickFile</code> ImGui file list / no native dialogs</li>
+<li>[x] File system access — <code>OpenFile</code>, <code>ReadFile</code>, <code>WriteFile</code>, <code>ListDir</code>, <code>FileExists</code></li>
+<li>[x] Keyboard input — <code>KeyDown</code>, <code>KeyHit</code>, <code>BindAction</code></li>
+<li>[x] Mouse input — <code>MouseX</code>, <code>MouseHit</code>, <code>MouseLook</code>, <code>RawMouse</code></li>
+<li>[x] Gamepad input — <code>GamepadAxis</code>, <code>GamepadButton</code>, <code>SetGamepadDeadzone</code></li>
+<li>[x] Clipboard — <code>Clipboard</code>, <code>SetClipboard</code></li>
+<li>[x] Application lifecycle — <code>WindowShouldClose</code>, <code>IconifyWindow</code>, <code>RestoreWindow</code>, focus callback</li>
+<li>[ ] High-DPI support — <strong>Partial:</strong> framebuffer-size blits / no DPI scale query</li>
+<li>[ ] Multiple monitors — <strong>Partial:</strong> primary <code>MonitorWidth/Height</code>, extra windows / no monitor list</li>
+<li>[x] Fullscreen — <code>SetFullscreen</code></li>
+<li>[x] Window resizing — <code>SetWindowSize</code>, framebuffer resize handling</li>
+<li>[x] Platform-specific packaging — <code>moon build</code> (<code>-os</code> cross builds, DLL copy)</li>
+</ul>
+<h3 id="23-build-system-and-export">23. Build system and export</h3>
+<h4 id="build">Build</h4>
+<ul>
+<li>[x] Build project — <code>moon build prog.mb -o dist</code></li>
+<li>[x] Debug / release / development builds — <code>-profile dev|debug|release</code></li>
+<li>[x] Standalone build — <code>moon compile</code> native executable via transpile</li>
+<li>[x] Headless build — <code>moon build -headless</code></li>
+<li>[x] Server build — <code>moon build -server</code> (headless, paced at <code>MOON_HEADLESS_HZ</code>)</li>
+<li>[ ] Optimized build — <strong>Partial:</strong> release strips (<code>-s -w -trimpath</code>); <code>moon compile</code> AOT; no further optimisation</li>
+<li>[ ] Incremental compilation — Missing (Go build cache only)</li>
+<li>[x] Asset packaging — <code>moon build</code> copies quoted assets + assets/ + natives</li>
+<li>[x] Dependency checking — follows included .mb files; missing files warn, <code>-strict</code> fails</li>
+<li>[ ] Build caching — Missing</li>
+<li>[ ] Build logs — <strong>Partial:</strong> stdout/IDE Output only</li>
+<li>[x] Build profiles — built-in dev/debug/release plus <code>moon.json</code> <code>build.profiles</code></li>
+</ul>
+<h4 id="targets">Targets</h4>
+<ul>
+<li>[x] Windows 10/11 — dev platform; <code>moon build</code>/<code>moon compile</code> -os windows</li>
+<li>[x] Linux — CI ubuntu amd64/arm64 tests + CLI build; <code>-os linux</code></li>
+<li>[x] macOS — CI macos-14 tests + CLI build; <code>-os darwin</code></li>
+<li>[ ] Android — Missing</li>
+<li>[ ] WebAssembly / WebGPU — Missing (<code>-os wasm</code> returns error; README overclaims)</li>
+<li>[ ] Steam Deck (via Linux) — <strong>Partial:</strong> Linux amd64 build; untested on Deck</li>
+</ul>
+<h4 id="export-features">Export features</h4>
+<ul>
+<li>[x] Executable generation — <code>moon compile -o app.exe</code></li>
+<li>[x] Runtime packaging — <code>moon build</code> bundles interpreter + natives (libc++.dll etc.)</li>
+<li>[x] Asset bundling — <code>moon build</code> copies referenced assets into dist/</li>
+<li>[x] Asset compression — release builds zip assets into a pak</li>
+<li>[x] Icon configuration — <code>-icon</code> (PNG/ICO) or <code>moon.json</code>; Windows</li>
+<li>[x] Application metadata — <code>-name</code>, <code>-company</code> embedded in the Windows exe</li>
+<li>[x] Version information — <code>-version</code> embedded in the Windows exe</li>
+<li>[ ] Startup configuration — Missing (set in script)</li>
+<li>[ ] Resolution configuration — Missing (set in script via <code>Graphics3D</code>)</li>
+<li>[x] Graphics quality presets — <code>SetGraphicsQuality("low|medium|high|ultra|auto")</code></li>
+<li>[ ] Debug symbols — <strong>Partial:</strong> kept in dev/debug, stripped in release; no separate symbol files</li>
+<li>[ ] Crash logging — <strong>Partial:</strong> panics recovered and printed; release writes startup failures to <code>&lt;name&gt;.log</code></li>
+<li>[ ] Update-friendly resource packaging — <strong>Partial:</strong> pak plus loose-file override; no patch paks</li>
+<li>[x] Runtime separate from the editor — moon.exe vs moonBASICIDE.exe</li>
+</ul>
+<h3 id="24-project-management">24. Project management</h3>
+<ul>
+<li>[ ] Project templates (empty 2D, empty 3D, FPS, TPS, platformer, top-down, racing, RPG, multiplayer) — <strong>Partial:</strong> New Project writes Empty 3D, Empty 2D, First-person, Third-person, Platformer 2D, Top-down 2D (ide/templates.go, each smoke-run); no racing, RPG, or multiplayer template</li>
+<li>[x] Project settings — <code>moon.json</code> (name, main, window, quality, scenes, assets, build) with defaults and validation in ide/project.go; ProjectSettingsModal.svelte; F5 runs <code>main</code>, Build uses <code>build.outputDir</code></li>
+<li>[x] Asset folders — <code>assets</code> folder in <code>moon.json</code>, created by every template; copied by <code>moon build</code>; AssetBrowser</li>
+<li>[x] Scene organization — <code>scenes</code> folder in <code>moon.json</code>; New Scene writes an empty version-2 <code>.scene.json</code>; Explorer scene icon, double-click launches <code>moon edit &lt;file&gt; -project &lt;root&gt;</code>; ScenePanel shows the entity tree</li>
+<li>[ ] Project dependencies — <strong>Partial:</strong> <code>Include</code>/<code>Import</code> of .mb files only</li>
+<li>[ ] Git integration / version control — Missing</li>
+<li>[ ] Backup management — Missing</li>
+<li>[ ] Project migration — Missing</li>
+<li>[ ] Documentation generator — Missing (commands.json/LSP catalog derived from docs)</li>
+<li>[x] Example projects — examples/*.mb (~95) + ExamplesGallery.svelte</li>
+<li>[ ] Learning tutorials — <strong>Partial:</strong> docs/PLAY.md walkthrough only</li>
+</ul>
+<h3 id="25-documentation-and-community">25. Documentation and community</h3>
+<ul>
+<li>[x] Complete command reference — docs/COMMANDS.md (~1700 entries in IDE commands.json)</li>
+<li>[x] Language reference — docs/LANGUAGE.md</li>
+<li>[ ] Engine API reference — <strong>Partial:</strong> docs/ARCHITECTURE.md + topic docs; no Go API docs</li>
+<li>[ ] Beginner tutorials — <strong>Partial:</strong> README quickstart, docs/PLAY.md</li>
+<li>[ ] 2D tutorials — <strong>Partial:</strong> examples only (draw2d, platform2d, tiles)</li>
+<li>[ ] 3D tutorials — <strong>Partial:</strong> docs/PLAY.md walkthrough</li>
+<li>[ ] Physics tutorials — <strong>Partial:</strong> docs/PHYSICS.md reference + examples</li>
+<li>[ ] Animation tutorials — <strong>Partial:</strong> docs/ANIMATION.md reference</li>
+<li>[ ] Graphics tutorials — <strong>Partial:</strong> GRAPHICS/PBR/SHADOWS/POSTFX reference docs</li>
+<li>[x] Example projects — examples/ (~95 programs, CI-checked commands)</li>
+<li>[ ] Video tutorials — Missing</li>
+<li>[ ] Downloadable templates — <strong>Partial:</strong> IDE starter templates only</li>
+<li>[ ] Plugin development docs — Missing</li>
+<li>[ ] Extension API docs — Missing</li>
+<li>[ ] Community showcase — Missing</li>
+<li>[ ] Command docs inside the editor (description, parameters, return, example, related) — <strong>Partial:</strong> hover + CommandRef show syntax/description; no return/example/related</li>
+</ul>
+<h3 id="26-plugins-and-extensions">26. Plugins and extensions</h3>
+<ul>
+<li>[ ] Plugin registration — Missing</li>
+<li>[ ] Custom BASIC commands — <strong>Partial:</strong> user <code>Function</code> + <code>Include</code>/<code>Import</code> libraries; no native registration</li>
+<li>[ ] Custom editor panels — Missing</li>
+<li>[ ] Custom asset importers — Missing</li>
+<li>[ ] Custom exporters — Missing</li>
+<li>[ ] Custom inspectors — Missing</li>
+<li>[ ] Custom components — <strong>Partial:</strong> user Flecs components via <code>EcsComponent</code></li>
+<li>[ ] Custom rendering extensions — <strong>Partial:</strong> user GLSL via <code>LoadShader</code>/<code>EntityShader</code></li>
+<li>[ ] Custom editor tools — Missing</li>
+<li>[ ] Plugin dependencies — Missing</li>
+<li>[ ] Plugin versioning — Missing</li>
+<li>[ ] Plugin permissions — Missing</li>
+<li>[ ] Plugin enable/disable — Missing</li>
+<li>[ ] Plugin documentation — Missing</li>
+<li>[ ] Editor plugins separate from runtime plugins — Missing</li>
+</ul>
+<h2 id="future-releases">Future releases</h2>
+<p>Designed for, not required for 1.0.</p>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>Future capabilities</th>
+<th>Today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rendering</td>
+<td>Global illumination, ray tracing</td>
+<td>Light probes with cubemap capture, lightmaps</td>
+</tr>
+<tr>
+<td>Geometry</td>
+<td>Mesh sculpting, procedural modelling</td>
+<td>Terrain sculpting only</td>
+</tr>
+<tr>
+<td>Physics</td>
+<td>Cloth, soft bodies, advanced vehicles</td>
+<td>Jolt cloth and wheeled/tracked vehicles already ship</td>
+</tr>
+<tr>
+<td>Animation</td>
+<td>Motion matching, advanced IK</td>
+<td>Two-bone and FABRIK IK, blend trees</td>
+</tr>
+<tr>
+<td>Terrain</td>
+<td>Large-scale world streaming</td>
+<td><code>SetPlayer</code> world bubble, 16 km terrains</td>
+</tr>
+<tr>
+<td>Water</td>
+<td>Advanced fluid simulation</td>
+<td>Gerstner and FFT ocean, buoyancy, flow</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>Advanced behaviour trees and navigation</td>
+<td>Behaviour trees, GOAP, Detour</td>
+</tr>
+<tr>
+<td>Networking</td>
+<td>Replication and multiplayer services</td>
+<td>Hosted rooms with replicated movement</td>
+</tr>
+<tr>
+<td>Scripting</td>
+<td>Native compilation</td>
+<td><code>moon compile</code> already ships</td>
+</tr>
+<tr>
+<td>Editor</td>
+<td>Collaborative editing</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Graphics</td>
+<td>GPU-driven rendering</td>
+<td>GPU instancing, transform-feedback particles</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>Advanced spatial audio</td>
+<td>Positional <code>EmitSound</code></td>
+</tr>
+<tr>
+<td>Tools</td>
+<td>Integrated visual game design tools</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graphics (OpenGL + G3N) · moonBASIC</title>
+<style>
+:root { --bg:#ffffff; --fg:#1d2330; --muted:#5d6678; --line:#e3e6ec; --code:#f4f5f8; --accent:#3b6fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16191f; --fg:#e4e7ee; --muted:#9aa3b5; --line:#2b3039; --code:#1f232b; --accent:#7ea6ff; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+header .brand { font-weight:700; letter-spacing:.2px; color:var(--fg); text-decoration:none; }
+header a { color:var(--muted); text-decoration:none; font-size:14px; }
+header a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:24px 24px 64px; }
+h1 { font-size:2rem; line-height:1.2; margin:.6em 0 .5em; }
+h2 { font-size:1.4rem; margin:2em 0 .5em; padding-top:.4em; border-top:1px solid var(--line); }
+h3 { font-size:1.1rem; margin:1.6em 0 .4em; }
+a { color:var(--accent); }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size:.9em; background:var(--code); padding:.1em .35em; border-radius:4px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:.88em; }
+table { border-collapse:collapse; width:100%; margin:1em 0; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; border-radius:6px; }
+blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid var(--accent); color:var(--muted); }
+ul.pages { columns:2; padding-left:1.2em; }
+@media (max-width:640px) { ul.pages { columns:1; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../Start%20Here.html">moonBASIC</a>
+  <a href="../Start%20Here.html">Start here</a>
+  <a href="index.html">All docs</a>
+  <a href="GUIDE.html">Guide</a>
+  <a href="COMMANDS.html">Commands</a>
+</header>
+<main>
+<h1 id="graphics-opengl-g3n">Graphics (OpenGL + G3N)</h1>
+<p>moonBASIC stays on <strong>G3N + go-gl OpenGL</strong>. There is no bgfx, Vulkan, or wgpu path.</p>
+<h2 id="required-baseline-opengl-33">Required baseline: OpenGL 3.3</h2>
+<p>The ship path is <strong>OpenGL 3.3 core</strong>. Everything needed to run a game must work here:</p>
+<ul>
+<li>G3N window, Phong / <code>mbshadow</code> (<a href="LIGHTING.html">docs/LIGHTING.md</a>), directional CSM + point/spot maps</li>
+<li>Particles, skybox, weather (atmosphere LUT + clouds + lightning), fog</li>
+<li>PBR (<code>mbphysical</code>) as GLSL that G3N compiles on 3.3</li>
+<li>Terrain and water on <strong>regular meshes</strong> (Gerstner in the vertex shader)</li>
+<li>Platform 64 and the other 3D examples</li>
+</ul>
+<p>If the driver cannot create a 3.3 core context, <code>Graphics3D</code> fails the same way G3N already fails. We do <strong>not</strong> require 4.5 (or 4.3) to open the window.</p>
+<h2 id="how-the-context-is-created">How the context is created</h2>
+<ol>
+<li><code>Graphics3D</code> calls <code>startG3N</code> → G3N <code>window.Init</code>.</li>
+<li>G3N’s GLFW hints (do not change these to 4.5):</li>
+</ol>
+<pre><code>glfw.WindowHint(ContextVersionMajor, 3)
+glfw.WindowHint(ContextVersionMinor, 3)
+glfw.WindowHint(OpenGLProfile, OpenGLCoreProfile)
+</code></pre>
+<p>On macOS, G3N also sets forward-compatible (required there).</p>
+<ol start="3">
+<li>Extra windows (<code>CreateWindow</code>) use the <strong>same 3.3 core hints</strong> and share the G3N context (<code>internal/runtime/extra_window.go</code>).</li>
+<li>After the context exists, <code>detectModernGL()</code> reads <code>GL_MAJOR_VERSION</code> / <code>GL_MINOR_VERSION</code>, renderer string, and extensions (<code>glGetStringi</code>). It never raises the context version.</li>
+</ol>
+<p>You will see one line like:</p>
+<pre><code>glmodern: OpenGL 3.3 (…renderer…) instance=1 geom=1 ubo=1 compute=0 ssbo=0 tess=0
+</code></pre>
+<h2 id="optional-4x-feature-detect">Optional 4.x (feature-detect)</h2>
+<p>These use raw go-gl <strong>after</strong> G3N state is saved (same idea as <code>saveShadowGL</code> in <code>shadows.go</code>). Restore program / VAO / buffers / viewport before returning to G3N.</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Min GL / extension</th>
+<th>If missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPU instancing</td>
+<td>3.1 / <code>GL_ARB_draw_instanced</code></td>
+<td>CPU-merged mesh (<code>BatchInstances</code>)</td>
+</tr>
+<tr>
+<td>Geometry shaders</td>
+<td>3.2 / <code>GL_ARB_geometry_shader4</code></td>
+<td><code>CreateGeomPoints</code> returns <strong>0</strong>, one skip line</td>
+</tr>
+<tr>
+<td>UBO</td>
+<td>3.1 / <code>GL_ARB_uniform_buffer_object</code></td>
+<td>CPU float mirror; <code>BindUniformBuffer</code> returns <strong>0</strong></td>
+</tr>
+<tr>
+<td>Tessellation</td>
+<td>4.0 / <code>GL_ARB_tessellation_shader</code></td>
+<td><code>EnableTessellation</code> returns <strong>0</strong>; water/terrain keep dense mesh</td>
+</tr>
+<tr>
+<td>Compute</td>
+<td>4.3 / <code>GL_ARB_compute_shader</code></td>
+<td><code>CreateComputeShader</code> / <code>DispatchCompute</code> return <strong>0</strong></td>
+</tr>
+<tr>
+<td>SSBO</td>
+<td>4.3 / <code>GL_ARB_shader_storage_buffer_object</code></td>
+<td><code>CreateStorageBuffer</code> keeps a CPU mirror; <code>BindStorageBuffer</code> returns <strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Commands <strong>never crash</strong> and <strong>never <code>End</code></strong> the program on an old GPU. They return <code>0</code> and print one:</p>
+<pre><code>glmodern: compute skipped (need OpenGL 4.3 or GL_ARB_compute_shader; have 3.3.0 …)
+</code></pre>
+<p>The skip is printed once per feature.</p>
+<h2 id="g3n-vs-wrappers">G3N vs wrappers</h2>
+<p>G3N already uses go-gl internally (<code>github.com/go-gl/gl</code>). moonBASIC adds wrappers only for what G3N does not expose (compute, SSBO, UBO bind, instanced draw, geom/tess programs).</p>
+<p>Do not fight GLS blindly: <code>saveModernGL</code> / restore around raw calls, like shadows.</p>
+<p>Depth shadows stay on a G3N <code>Program</code> + <code>gs.UseProgram</code>. Dummy shadow map when shadows are off (unchanged).</p>
+<h2 id="automatic-batching">Automatic batching</h2>
+<p>Copies need no special commands. Entities that share a geometry and have equal material settings are drawn as one instanced draw, in the scene pass and in every shadow tile, so <code>CopyEntity</code> in a loop is cheap. Each copy can still move, turn, scale, hide, and be parented on its own. A copy whose material differs in any way (color, shininess, texture, side, and so on) goes in another group.</p>
+<p>These are drawn alone, as before: transparent materials, skinned and morphing meshes, meshes with several materials, swaying trees, custom shaders, terrain, water, and a mesh with no copies. Only <code>standard</code>, <code>bsshadow</code>, and <code>mbphysical</code> materials are grouped. Child meshes inside a loaded model are not entities and are not grouped. Casters with a cut-out texture are grouped in the scene pass but still drawn one by one into the shadow map.</p>
+<p>A shared mesh of 256 triangles or more also gets up to two simpler versions, built once on a worker thread. Each view draws a copy with the simplest version whose error covers at most one pixel at its distance, and each directional shadow tile with the simplest whose error fits in one texel. Point and spot shadow tiles and orthographic cameras keep the full mesh. Pixels can change slightly: about 0.1% in the test scenes.</p>
+<p>A mesh with no copies that has been still for 30 frames is merged with the others of the same material in its 512-unit area of the level, into one world-space mesh, which makes a level of thousands of different meshes a few hundred draws. Any change to it (moving, a new color, hiding it, gaining a copy) takes it out at once, and it can merge again once it is still. Meshes over 20,000 triangles, mirrored ones, and ones whose vertices can change (<code>CreateMesh</code> meshes, skinned meshes, cloth) stay on their own. A merged mesh is frustum-culled as a whole.</p>
+<p>In every pass G3N no longer visits batched meshes. Plain shadow and fog uniforms are sent once per program per pass instead of once per mesh; textures are still bound per draw, because programs share texture units. In a water pass, terrain chunks wholly on the discarded side of the clip plane are skipped.</p>
+<p><code>SetAutoBatch 0</code> or <code>MOON_BATCH=0</code> turns all of this off. <code>StatsDraws()</code> counts a group or a merged mesh as one draw; <code>StatsBatched()</code> is how many entities groups draw.</p>
+<table>
+<thead>
+<tr>
+<th>Benchmark, Radeon 780M, 1600 × 900 (island 1280 × 720), shadows on, high tier, dynamic resolution off or not yet present</th>
+<th>Before</th>
+<th>Now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5,000 cubes, one in ten spinning</td>
+<td>58.7 ms, 5,000 draws, dropped itself to the low tier</td>
+<td>6.6 ms, 1 draw</td>
+</tr>
+<tr>
+<td>50,000 cubes, one in ten spinning</td>
+<td>63 ms after instancing alone</td>
+<td>44-57 ms, 1 draw</td>
+</tr>
+<tr>
+<td>City: 3,600 different meshes, 28,800 copies</td>
+<td>43.7 ms, 3,602 draws after instancing alone</td>
+<td>36.7 ms, 218 draws</td>
+</tr>
+<tr>
+<td>4,000 rocks of 8,000 triangles, most far away</td>
+<td>18.8 ms after instancing alone</td>
+<td>9.8 ms</td>
+</tr>
+<tr>
+<td><code>examples/island_orbit.mb</code> camera path, dynamic resolution off</td>
+<td>16.4 ms with all of this off, 9.0 ms of it render CPU</td>
+<td>16.5 ms, 6.3 ms of it render CPU (the GPU sets the frame time)</td>
+</tr>
+</tbody>
+</table>
+<p>Timings moved a lot from run to run on a shared machine. Above about 10,000 entities most CPU time is per-frame walks over every entity, chiefly checking each material for changes. There is no occlusion culling: cutting the city's far plane to 120 units, which removes more than occlusion could, did not make it faster, so it would not help these scenes.</p>
+<p>Code: <code>internal/runtime/batch.go</code>, <code>batch_lod.go</code>, <code>batch_merge.go</code>. <code>MOON_CPUPROFILE=path</code> with <code>MOON_SMOKE_FRAMES</code> writes a Go CPU profile of those frames.</p>
+<h2 id="instancing">Instancing</h2>
+<p><code>CreateInstancedMesh</code> / <code>SetInstanceTransform</code> / <code>SetInstanceData</code> are the commands (also used by the large-world example).</p>
+<ul>
+<li><strong>GPU (default on 3.3):</strong> one copy of the mesh + per-instance matrices, <code>glDrawElementsInstanced</code>. Color pass after <code>rend.Render</code>. Shadow pass uses a small instanced depth program.</li>
+<li><strong>CPU fallback:</strong> merge all instance triangles into one G3N mesh (original large-world path).</li>
+</ul>
+<p><code>EnableGPUInstances(0)</code> forces the merge path.</p>
+<h2 id="geometry-tessellation">Geometry / tessellation</h2>
+<ul>
+<li>Geom: points expanded to camera-facing quads (<code>CreateGeomPoints</code>).</li>
+<li>Tess: optional compile of a tiny tess program. Terrain/water <strong>do not</strong> require it. If tess shaders fail, we skip; the dense mesh stays.</li>
+</ul>
+<h2 id="compute-demo">Compute demo</h2>
+<p><code>CreateComputeShader("")</code> compiles a 430 sine-fill. Bind an SSBO and <code>DispatchCompute</code>. On 3.3 this returns 0.</p>
+<h2 id="go-glslang-spir-v">go-glslang / SPIR-V</h2>
+<p>Package <code>internal/glslang</code>:</p>
+<ul>
+<li>Always: pure-Go validate (<code>#version</code>, braces, stage tokens).</li>
+<li>If <code>Graphics3D</code> is up: also <code>glCompileShader</code> (3.3 path).</li>
+<li>SPIR-V: only if <code>glslangValidator</code> or <code>glslang</code> is on <code>PATH</code>. <strong>Vulkan is not required.</strong> Native Khronos C++ is <strong>not</strong> shipped (Windows CGO pain). <code>-tags glslang</code> is reserved for a future binding.</li>
+</ul>
+<pre><code>moon shader myshader.vert vert
+CompileShader(src$, &quot;vert&quot;)
+</code></pre>
+<h2 id="gonum-vs-math32">Gonum vs math32</h2>
+<table>
+<thead>
+<tr>
+<th>Library</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G3N <code>math32</code></td>
+<td>Scene graph, cameras, meshes, every G3N API</td>
+</tr>
+<tr>
+<td><code>gonum.org/v1/gonum</code> via <code>internal/mathx</code></td>
+<td>FBM, IBL SH, crowd separation, job-system batch 4×4</td>
+</tr>
+</tbody>
+</table>
+<p>Do <strong>not</strong> replace <code>math32.Vector3</code> / <code>Matrix4</code> on nodes. Convert at the boundary (<code>mathx.FromVec3</code> / <code>ToVec3</code> / <code>FromMat4</code> / <code>ToMat4</code>).</p>
+<p>Used today: probe SH (<code>SHEval</code>), crowd push-apart, <code>NoiseFBM</code>, <code>JobXform</code>.</p>
+<h2 id="one-call-look">One-call look</h2>
+<p><code>SetLook "modern"</code> after <code>CreateCamera</code> gives a finished picture: tone mapping, bloom, FXAA, ambient occlusion, image-based light, sun shadows, and fog that fades into the sky's horizon. It adds a default sky and a sun only if the scene has none, and leaves your fog alone if you set one. Anything set afterwards wins. The low tier skips the post effects. <code>SetLook "off"</code> turns them off.</p>
+<h2 id="a-world-with-no-art-files">A world with no art files</h2>
+<p>Quality tiers can also be named by what they are for: <code>SetGraphicsQuality("classic")</code> is low, for older hardware, <code>"enhanced"</code> is medium, and <code>"advanced"</code> is high.</p>
+<p>Terrain, forest and grass can all be generated, so a game can start with no assets:</p>
+<pre><code>SetLook &quot;modern&quot;
+hm = GenerateHeightmapPreset(&quot;mountain-island&quot;, 256, 256, seed)
+HydraulicErodeHeightmap(hm, 3200, 24)
+ground = CreateTerrainFromHeightmap(hm, 800, 800, 160)
+ApplyTerrainSplat(ground)
+BakeTerrain(ground)
+SetTerrainClearings(ground, 1)
+TerrainTrees(ground, CreateTree(&quot;pine&quot;, 1), 0.14)
+TerrainTrees(ground, CreateTree(&quot;oak&quot;, 3), 0.06)
+SetTerrainGrass(ground, 1)
+</code></pre>
+<p><code>examples/island_orbit.mb</code> is this with water and sky, and <code>examples/valley.mb</code> is a larger scene with depth: a lake, forest, and mountains fading into haze on a 512 grid, with about 0.6 s of setup and first frame on a warm shader cache, and 13.9 / 7.8 / 4.0 ms frames circling above the shore. Costs on a Radeon 780M at 1280x720 with scaling off, in frame milliseconds for high / medium / low: about 9.4 / 7.1 / 4.6 circling the island, 14.8 / 9.5 / 6.8 standing in the forest.</p>
+<p><code>BakeTerrain</code> stores normals with cracks and ledges on steep rock, the real horizon around each point, and where water gathers, in one map. It took 51 ms on the 256 grid above. Rock and grass are still chosen from the ground's smooth shape, since using the detailed normal drew rock in scars across meadows.</p>
+<p>Three things keep it cheap. Oak crowns are several lobes, each a dark core inside leaf cards that the shader cuts into leaves from noise, so there is no leaf texture and fewer triangles than solid lumps. Each kind has a hand-built far model, and detail is chosen from the camera even when <code>SetStreamOrigin</code> fixes the streaming point. Near trees cast their shadow from the far model, because a soft shadow cannot show the difference and four cascades redraw every caster.</p>
+<h2 id="lighting">Lighting</h2>
+<p><code>examples/lighting.mb</code> uses everything together: a sun with four shadow cascades and PCF filtering, point and spot lights with their own shadows, metal-roughness PBR materials lit by the sky (<code>SetIBL</code>, with a prefiltered sky cube, and a plain hemisphere when it is off), ambient occlusion, and contact shadows. On the linear path a light of intensity 1 lights a PBR surface as brightly as a non-PBR one. Lights with <code>SetLightFalloff "physical"</code> keep their candela values, so about 15 is a lamp a few metres away and about 40 a spot at the same distance.</p>
+<h2 id="styles">Styles</h2>
+<p><code>SetStyle</code> picks a game's look, and <code>examples/styles.mb</code> shows them on one scene: <code>realistic</code>, <code>lowpoly</code>, <code>toon</code>, <code>cel</code>, <code>painted</code>, <code>flat</code>, and <code>unlit</code> change how surfaces shade, and <code>ps1</code>, <code>n64</code>, <code>pixel</code>, <code>gameboy</code>, <code>pico8</code>, and <code>dos</code> change the whole screen. <code>SetMaterialShading</code> sets the first group per object. Scenes can mix them. Terrain, water, and scattered trees and grass keep their own shaders, so a style reaches a game's objects and not its landscape.</p>
+<h2 id="graphics-profiles">Graphics profiles</h2>
+<p><code>SetGraphicsQuality("low" | "medium" | "high" | "ultra" | "auto")</code>. A game that never calls it gets auto: a starting guess from the GPU's name, then steps down if frames stay over 26 ms, with resolution giving way first. All tiers show the same picture with less in it.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Low</th>
+<th>Medium</th>
+<th>High</th>
+<th>Ultra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Meant for</td>
+<td>About ten years old: Intel HD, GT 730</td>
+<td>About seven years old: Iris Xe, GTX 750 Ti, Vega 8</td>
+<td>Current integrated and up</td>
+<td>Current discrete card</td>
+</tr>
+<tr>
+<td>Sun shadows</td>
+<td>1024, 2 cascades</td>
+<td>1024, 3 cascades</td>
+<td>2048, 4 cascades, soft</td>
+<td>2048, 4 cascades, soft</td>
+</tr>
+<tr>
+<td>Ambient occlusion</td>
+<td>Off</td>
+<td>2 directions</td>
+<td>4 directions</td>
+<td>6 directions</td>
+</tr>
+<tr>
+<td>Bloom</td>
+<td>Off</td>
+<td>On</td>
+<td>On</td>
+<td>On</td>
+</tr>
+<tr>
+<td>Anti-aliasing</td>
+<td>FXAA</td>
+<td>FXAA</td>
+<td>SMAA</td>
+<td>SMAA and 4x MSAA</td>
+</tr>
+<tr>
+<td>Water reflection and refraction</td>
+<td>Sky color, baked shore</td>
+<td>512</td>
+<td>1024</td>
+<td>2048 / 1024</td>
+</tr>
+<tr>
+<td>Trees, grass, and props</td>
+<td>45%</td>
+<td>70%</td>
+<td>All</td>
+<td>All</td>
+</tr>
+<tr>
+<td>Largest texture</td>
+<td>1024</td>
+<td>2048</td>
+<td>No limit</td>
+<td>No limit</td>
+</tr>
+<tr>
+<td>Depth of field, motion blur</td>
+<td>Skipped</td>
+<td>If asked for</td>
+<td>If asked for</td>
+<td>If asked for</td>
+</tr>
+</tbody>
+</table>
+<p>Frame time on a Radeon 780M at 1280x720: the only GPU these were measured on. The low column's weaker hardware is an estimate: at 2560x1440, four times the pixels, low takes 9 to 12 ms on the same scenes.</p>
+<table>
+<thead>
+<tr>
+<th>Scene</th>
+<th>Low</th>
+<th>Medium</th>
+<th>High</th>
+<th>Ultra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Island, from the air</td>
+<td>4.4 ms</td>
+<td>7.8 ms</td>
+<td>10.6 ms</td>
+<td>20 ms</td>
+</tr>
+<tr>
+<td>Forest, on the ground</td>
+<td>6.3 ms</td>
+<td>7.7 ms</td>
+<td>11 ms</td>
+<td>21 ms</td>
+</tr>
+<tr>
+<td>Valley</td>
+<td>4.6 ms</td>
+<td>7.3 ms</td>
+<td>13.6 ms</td>
+<td>26 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Low keeps the shoreline without a refraction pass: depth under the water is baked once from the terrain's height field. Materials stay the same on low, because they turned out to be a small cost: the materials scene spends 0.4 ms on them.</p>
+<h2 id="what-keeps-draw-calls-and-work-down">What keeps draw calls and work down</h2>
+<ul>
+<li><strong>Copies:</strong> entities that share a geometry and material draw as one instanced call, with no script changes. 800 separate <code>CreateCube</code> calls and 200 <code>CreateSphere</code> calls took 8 draws here.</li>
+<li><strong>Forests:</strong> trees are planted in merged blocks with far versions. About a million triangles take about 230 draws on the island.</li>
+<li><strong>Culling:</strong> frustum culling for each copy and block, and in each shadow cascade.</li>
+<li><strong>Terrain occlusion:</strong> trees behind a hill are not drawn, from the height field on the CPU, with no GPU queries and no delay. It saved 10 to 20% of GPU time in most ground-level views here and the picture did not change. <code>SetTerrainOcclusion(False)</code> turns it off and <code>StatsOccluded()</code> counts what it hid. It covers only trees behind terrain; buildings do not hide anything.</li>
+<li><strong>Detail:</strong> meshes of 256 triangles or more with copies, lone meshes of 2,000 or more, and parts of 2,000 or more inside loaded models get up to four simpler versions with distance, down to about a sixteenth of the triangles, chosen so the change covers at most a pixel. They are built on a worker, so a scene starts at full detail and gets lighter. Terrain has its own levels. <code>StatsDrawnTriangles</code> shows what is really drawn. Merged small static meshes, rigged meshes, and parts with more than one material stay at full detail, and planted trees keep their own far versions. Large OBJ meshes have their vertices welded when loaded, since the loader writes three for every triangle. <code>examples/detail_stress.mb</code> shows it at work: on a Radeon 780M at 1280x720, 11.6 million triangles at full detail took about 14 ms of GPU time; once its levels are built, about 90 seconds later on this extreme scene, it draws about 650,000 and takes about 4 ms.</li>
+<li><strong>Textures:</strong> mipmaps come with every loaded texture, <code>SetTextureLimit</code> overrides a tier's size limit, and <code>LoadTextureAsync</code> decodes on a worker: the texture works at once as a grey pixel, <code>TextureReady</code> and <code>TexturesLoading</code> report on it. Meshes still load on the main thread.</li>
+<li><strong>Shaders:</strong> compiled programs are cached on disk.</li>
+<li><strong>Sky visibility:</strong> <code>BakeSkyVolume</code> traces rays through the height field and tree crowns on a worker, about 0.3 s for the island. Because it stores what can be seen and not what is lit, it needs no rebake as the sun moves. Objects and trees read it from a 3D texture; terrain gets it folded into its baked occlusion map, for no extra lookup.</li>
+<li><strong>Sky reflections:</strong> the sky cube is prefiltered on the GPU when the sky changes, so a moving sun does not stall the frame: with <code>SetTimeOfDay</code> advancing every frame on Ultra, the worst frame on a Radeon 780M went from 127 ms to 8 ms. <code>SetSkyGradient</code> still builds its images on the CPU, about 15 ms a call, so don't call it every frame. Clouds do not appear in reflections, and the sun's highlight comes from the direct light.</li>
+<li><strong>Auto exposure:</strong> brightness is read back in the background every four frames. Reading it directly made the CPU wait for the GPU every frame, which caused most of the over-budget frames on a walk through the island: 100 to 240 of 1,800 before, 2 to 5 after.</li>
+</ul>
+<p>Texture atlases are not built. Their use is to merge draws split by texture, and generated trees carry no textures. They would help a game with many small textures on one kind of mesh.</p>
+<h2 id="post-stack">Post stack</h2>
+<p>Each effect has its own switch and works alone: <code>SetVignette(0.4)</code> by itself gives a vignette and leaves the rest of the picture as it was, with no tone curve, bloom, or FXAA. What a script turns off stays off through <code>SetLook</code> and <code>SetGraphicsQuality</code>, although a tier can still take away what it can't afford. <code>examples/post_stack.mb</code> has a key for each.</p>
+<p>The order: the scene in HDR, with MSAA resolved; depth of field; motion blur; bloom; ambient occlusion; exposure and tone map; grade and LUT; outlines; sharpen; vignette; FXAA; grain; FSR when scaling. Occlusion is applied after the lens effects, so its contact shadows are not blurred with what they fall on. Added cost on a Radeon 780M at 1280x720, on the island: depth of field 0.5 to 1 ms, also at a large blur, and motion blur about 0.3 ms.</p>
+<p>Lamp beams (<code>LightBeam light, strength</code>) show a spot or point light in the air. Each pixel's view ray is walked through the part of the lamp's reach it crosses, for a spot only the part inside its cone, in 16 jittered steps at half resolution, then blurred without crossing depth edges. Each step uses the same falloff and cone as the lit surfaces, light scattered more toward the eye looking at the lamp (Henyey-Greenstein, g 0.35), and the lamp's own shadow map when it casts shadows, so slats, trunks and branches cut the beam into shafts. The air right at the bulb counts as a tenth of the light's reach away, or it would outshine the whole beam. It costs about 0.35 to 0.7 ms per lamp on a Radeon 780M at 1280x720, and about 0.65 to 1.5 ms for two (<code>examples/lamp_beams.mb</code>). Four lamps at most, nearest first; moment shadow filters (EVSM, MSM) give unbroken beams.</p>
+<p>Light shafts (<code>SetLightShafts</code>) blur bright sky near the sun outward from its place on screen, so trees and peaks cut beams into the glow. It is three short passes of ten taps, each with a step a tenth as long as the one before, as Crytek, Unreal and three.js do; that reads like hundreds of taps without banding, at half resolution for about 0.2 ms. The mask is the sky's own brightness, so clouds near the sun shape the beams. The beams fade as the view turns away from the sun, are weaker over things a few metres away, and add only half over open sky, which already holds the sun's glow. Walking the shadow map along each view ray was tried first; between trees it found too little to show, and from the air it hazed over the sea.</p>
+<p>Not built, on purpose: general screen-space reflections, which the report found cost about 5 ms on this class of GPU (water has its own reflection); and a depth prepass, which sources disagree on and which has not been tested here.</p>
+<p>Tone curves, from <code>SetTonemap</code>: <code>aces</code> is the modern look: rich color, with very bright lights staying saturated and shifting hue. <code>hill</code> is a little darker and more contrasty, and takes bright lights to white as a camera does. <code>agx</code> has the gentlest highlights but looks flat on a landscape, so pair it with <code>SetColorGrade</code>. <code>neutral</code> keeps base colors closest to what was asked for. Sunlit scenes favor <code>aces</code>; bright emissive scenes favor <code>hill</code>.</p>
+<h2 id="staying-smooth">Staying smooth</h2>
+<p>Every game, run or compiled, has two steps of protection, in this order:</p>
+<ol>
+<li><strong>Dynamic resolution.</strong> The 3D scene draws smaller when the GPU runs short of time, AMD FSR 1 upsamples and sharpens it onto the window, and HUD text stays at full size. Terrain mips are biased to match, so the smaller picture does not also get blurrier textures. Where the driver has a GPU timer, three frames past 92% of the budget drop 5% per axis (10% past 110%), before any frame is missed. It sharpens after 1.5 s if the next step is predicted under 80%. Without a timer it falls back to missed frames: over a quarter of the frames in half a second running late drops a step, and 4 s on time tries one sharper. Each tier has a floor: ultra 0.85, high 0.75, medium 0.65, low 0.5.</li>
+<li><strong>Quality tiers.</strong> Under <code>SetGraphicsQuality "auto"</code>, only once resolution is at its floor does a 26 ms average drop one tier. Tiers never step back up by themselves.</li>
+</ol>
+<p>The first second, frames over 250 ms, and frames that spent little time drawing (a script that sleeps or computes for long) are not counted. Use <code>SetDynamicResolution(False)</code> when timing the renderer, since it holds frame time steady by changing the picture size.</p>
+<p>Every tier keeps the post pass. G3N asks for an 8x multisampled window, so drawing the scene straight to the window was about 3x slower than the low tier's post pass, and switching to it stalled for seconds (Radeon 780M). Low only gives up bloom and ambient occlusion from the pass.</p>
+<h2 id="pacing-and-first-launch">Pacing and first launch</h2>
+<p>A fence at each frame's end keeps the GPU within two frames of the CPU, which bounds input lag and stops queued frames ending in a long stall. <code>StatsFrameMs(99)</code> gives the 1% low of the last ten seconds and <code>StatsMissedFrames()</code> counts frames over 1.5 times the target. Report those, not average FPS, since an average can hide a stutter.</p>
+<p>One open issue: on the Radeon 780M a run sometimes has a single stall of 500 to 900 ms, at a varying frame. It is not garbage collection (pauses stay under 3 ms) and it does not follow the quality tier, grass, or the shader cache. A stack sample showed it waiting inside a driver call, and removing that call only moved the wait, so its cause is unknown. It may not be moonBASIC's own work at all, and it needs checking on a second machine.</p>
+<p>Compiled shaders are saved under the user's cache folder, keyed on GPU and driver, so only a game's first launch on a machine pays to compile them. On the Radeon 780M, shader work on the island went from about 7.2 s to about 15 ms, and the first frames from 7.6 s to 0.3 s. A driver may refuse a saved program, usually after an update; it then compiles from source and saves again. The saved form needs a driver that offers binary formats. Where none does, games compile on every launch as before. <code>MOON_NO_SHADER_CACHE=1</code> turns it off, <code>MOON_SHADER_LOG=1</code> prints each program's cost, and <code>StatsShaderMs()</code> gives the total. Programs moonBASIC builds directly, such as post effects and FSR, are not saved yet.</p>
+<h2 id="where-the-frame-goes">Where the frame goes</h2>
+<p><code>StatsPassMs(name$)</code> and <code>MOON_GPU_PROFILE=1</code> report GPU time per pass, from timestamps read a few frames late. <code>examples/island_orbit.mb</code>, dynamic resolution off, Radeon 780M at 1280x720, ms:</p>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Shadow</th>
+<th>Reflect</th>
+<th>Refract</th>
+<th>Scene</th>
+<th>Post</th>
+<th>Frame</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>High, before the refraction copy</td>
+<td>4.33</td>
+<td>0.28</td>
+<td>4.47</td>
+<td>6.02</td>
+<td>1.00</td>
+<td>17.7</td>
+</tr>
+<tr>
+<td>High</td>
+<td>4.02</td>
+<td>0.27</td>
+<td>0</td>
+<td>6.71</td>
+<td>1.02</td>
+<td>13.6</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>2.40</td>
+<td>0.12</td>
+<td>0</td>
+<td>5.35</td>
+<td>0.68</td>
+<td>9.4</td>
+</tr>
+<tr>
+<td>Low (before the refraction copy, which it does not use)</td>
+<td>1.81</td>
+<td>0</td>
+<td>0</td>
+<td>2.77</td>
+<td>0.45</td>
+<td>5.7</td>
+</tr>
+</tbody>
+</table>
+<p>Later changes on the same path brought High to 9.6 ms, Medium to 6.9 ms, and Low to 4.8 ms: far shadow cascades redrawing in turn (<code>SetShadowTurns</code>), terrain sampling only the materials that show, and no multisampled window (a patch in <code>third_party/g3n</code>). A script that calls <code>EnablePostFX(False)</code> now gets no anti-aliasing, since the window has no samples. <code>SetFXAA</code> is real edge-directed FXAA, after tone mapping; retro looks skip it. High and Ultra use SMAA 1x instead (<code>SetSMAA</code>): the reference shader and lookup tables (Jimenez et al., MIT), run as they are. It reads each edge whole and blends only across it, so foliage and terrain stay sharper than under FXAA, which blurs to be safe; on steep, short steps it leaves a little more stair than FXAA does. It costs 0.1 to 0.2 ms more than FXAA on the 780M at 720p. A script's own <code>SetFXAA</code> or <code>SetSMAA</code> stays through tier changes.</p>
+<p>With post effects on, water refraction copies the finished scene when the water is reached instead of drawing the world again. Without a scene target it falls back to the old redraw. Things above the water can then show in a distorted edge of the refraction, a small artifact the redraw did not have.</p>
+<h2 id="linear-lighting">Linear lighting</h2>
+<p><code>SetLinearLight True</code> (part of <code>SetLook "modern"</code>) changes how color is handled. Off, which is the default, shaders add lights up on display values and nothing changes for existing games.</p>
+<p>On:</p>
+<ul>
+<li>The lit shaders (<code>bsshadow</code>, <code>mbterrain</code>, <code>mbphysical</code>, <code>mbwater</code>) decode colors to linear light, add the lights there, and write to the half-float scene target with no clamp.</li>
+<li>Terrain and Phong surfaces take their ambient from the sky picture instead of a fixed gradient.</li>
+<li>Fog still blends as the eye sees it, so <code>SetFog</code> distances mean what they did.</li>
+<li>The sky, clouds, and particles are not lit. They decode their output, so they look as they did.</li>
+<li>The post pass applies exposure and the tone curve, then encodes sRGB. Grading, LUTs, and retro effects run after that, on display values.</li>
+<li>Water's Fresnel uses a normal facing the eye. The old path can read the grid as back-facing, which makes it mirror the sky at full strength, so colors tuned for the old path come out much darker here.</li>
+</ul>
+<p>Colors tuned for the old path need re-tuning, usually lighter. It needs the post pass, which every tier keeps. Extra windows have no post step, so they stay on the old path. Shaders from <code>CreateShader</code> get <code>uniform int LinearLight</code> and are not converted for you. Light probes capture into 8-bit targets, so they can band in dark scenes.</p>
+<h2 id="benchmarking-another-computer">Benchmarking another computer</h2>
+<p><code>moon bench</code> walks the island along its track on each tier, then once as a game that never picks a tier would, and writes <code>bench-report.txt</code>: the GPU and OpenGL version, then each tier's average, median, 95th and 99th percentile, worst frame, hitches, frame count, load time, and GL errors. It names the highest tier whose 95th percentile holds 20 ms, and says where auto started and ended. It takes about three minutes, with the window showing. Ultra runs only if high has plenty of room, and it stops early if a tier is hopeless.</p>
+<p><code>moon bench -pack bench.zip</code> writes a zip for a computer with nothing installed: unzip it, double-click <code>run-bench.bat</code>, and send back the report.</p>
+<h2 id="reference-images">Reference images</h2>
+<p><code>moon snapshot</code> draws each scene in <code>cmd/moon/testdata/render</code> with time fixed and the window hidden, then compares frame 90 with the PNG beside it. A pixel differs when a channel moves more than 24 of 255, and a scene fails when over 2% of its pixels differ, so driver rounding passes and a real change does not. Failures leave the new picture and a diff in <code>moon-snapshots</code> under the temp folder.</p>
+<p>After a change you meant to make, run <code>moon snapshot -update</code> and look at the new images before keeping them. The references were drawn on a Radeon 780M. Other GPUs have not been compared against them.</p>
+<p><code>MOON_FIXED_DT=s</code> makes every frame last <code>s</code> seconds; snapshots use it, and it works with any run.</p>
+<h2 id="retro-geometry">Retro geometry</h2>
+<p>PS1-style effects in the lit shaders, switched for the whole world and all off by default. With everything off the shaders take the old path and the image is unchanged. Post effects such as dithering and palettes are separate (<code>docs/RETRO.md</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Effect</th>
+<th>Shaders</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SetRetroSnap w, h</code> / <code>SetRetroSnap n</code></td>
+<td>Vertex snapping: clip-space xy is rounded to the pixel grid of a <code>w</code> × <code>h</code> screen, keeping w, so vertices hop from virtual pixel to virtual pixel. One argument takes the rows from the window aspect</td>
+<td><code>bsshadow</code>, <code>mbphysical</code>, <code>mbterrain</code>, <code>mbwater</code> vertex</td>
+</tr>
+<tr>
+<td><code>SetRetroAffine amount</code></td>
+<td>Affine texture mapping: a <code>noperspective</code> copy of the UV beside the usual one, blended 0–1 per fragment. 0 is perspective-correct, 1 the full PS1 warp</td>
+<td><code>bsshadow</code> (all material textures and the spec, normal, and emissive maps), <code>mbphysical</code> (every map), <code>mbterrain</code> (splat textures via a <code>noperspective</code> world position, and the plain texture path)</td>
+</tr>
+<tr>
+<td><code>SetRetroFlat on</code></td>
+<td>Flat shading: the face normal <code>cross(dFdx(p), dFdy(p))</code> in the space each shader lights in (view space for lights, world space for shadows and ambient), turned to the side of the smooth normal</td>
+<td><code>bsshadow</code>, <code>mbphysical</code>, <code>mbterrain</code></td>
+</tr>
+<tr>
+<td><code>SetRetroFogSteps n</code></td>
+<td>Stepped fog: the fog factor is rounded to <code>n</code> bands</td>
+<td><code>bsshadow</code>, <code>mbphysical</code>, <code>mbterrain</code>, <code>mbwater</code></td>
+</tr>
+</tbody>
+</table>
+<p>Notes:</p>
+<ul>
+<li>The shadow-depth pass is never snapped, so shadows stay steady while the models wobble.</li>
+<li>Like the real thing, a big polygon that runs behind the camera tilts as its far corners snap, and whatever is drawn on it (shadows, fog, textures) moves with it. A ground made of one huge <code>CreatePlane</code> drifts; build floors from smaller tiles or use a terrain. Triangles wholly in front of the camera move by at most half a virtual pixel.</li>
+<li>Affine warp shows on large triangles near the camera. Small, finely tessellated meshes barely change, as on the PS1.</li>
+<li>Flat shading replaces the normal before normal maps are applied, so a normal map still adds detail on each facet.</li>
+<li>GPU particles, <code>glmodern</code> draws, user shaders, and the sky are not affected.</li>
+<li>Go: <code>w.setRetroGeom(snapW, snapH, affine, flat, fogSteps)</code> and <code>w.retroGeomState()</code> set and read all of it at once (presets use them). State lives in <code>internal/runtime/retro_geom.go</code>; the uniforms (<code>RetroSnap</code>, <code>RetroAffine</code>, <code>RetroFlat</code>, <code>RetroFogSteps</code>) are bound with the fog uniforms on every lit material.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<p>Every command in this file is registered and listed in <code>docs/COMMANDS.md</code> (Modern OpenGL + Instancing). Demo: <code>examples/glmodern.mb</code>.</p>
+</main>
+</body>
+</html>
